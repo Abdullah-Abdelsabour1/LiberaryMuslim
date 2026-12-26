@@ -1,0 +1,224 @@
+.qibla-body {
+  display: grid;
+  gap: var(--s-5);
+}
+
+.qibla-grid,
+.qibla-side {
+  display: grid;
+  align-items: start;
+  gap: var(--s-5);
+  min-inline-size: 0;
+}
+
+.qibla-instrument {
+  display: grid;
+  justify-items: center;
+  gap: var(--s-3);
+  padding: clamp(1rem, 3vw, 2rem);
+  background: radial-gradient(ellipse at 50% 38%, var(--emerald-800), var(--emerald-950) 85%);
+  color: var(--sand-50);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-md);
+  text-align: center;
+}
+
+.qibla-instrument__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2) var(--s-4);
+  inline-size: 100%;
+}
+
+.qibla-instrument h2,
+.qibla-panel h2 {
+  margin: 0;
+  font-size: var(--fs-lg);
+}
+
+.qibla-instrument h2 {
+  color: inherit;
+}
+.qibla-instrument h2 i {
+  margin-inline-end: var(--s-1);
+  color: var(--gold-300);
+}
+
+.qibla-mode {
+  color: var(--emerald-100);
+  border: 1px solid rgb(182 223 211 / 0.35);
+  border-radius: var(--r-full);
+  padding: var(--s-1) var(--s-3);
+  font-size: var(--fs-xs);
+}
+
+.qibla-dial {
+  display: block;
+  inline-size: min(100%, 25rem);
+  margin-block: var(--s-3) 0;
+  overflow: visible;
+}
+
+.qibla-dial__rim {
+  fill: rgb(4 38 31 / 0.3);
+  stroke: var(--emerald-500);
+}
+.qibla-dial__inner {
+  fill: none;
+  stroke: rgb(182 223 211 / 0.22);
+}
+.qibla-dial__major {
+  stroke: var(--gold-300);
+  stroke-width: 2;
+}
+.qibla-dial__minor {
+  stroke: var(--emerald-200);
+  stroke-opacity: 0.6;
+}
+.qibla-dial__cardinal {
+  fill: var(--sand-50);
+  font-size: 14px;
+  font-weight: 600;
+}
+.qibla-dial__needle {
+  fill: var(--gold-300);
+}
+.qibla-dial__tail {
+  fill: var(--emerald-500);
+}
+.qibla-dial__hub {
+  fill: var(--emerald-950);
+  stroke: var(--gold-300);
+  stroke-width: 2;
+}
+.qibla-dial__plane {
+  transform-origin: center;
+}
+
+.qibla-instrument__result {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  column-gap: var(--s-3);
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.qibla-instrument__result bdi {
+  color: var(--gold-300);
+  font-size: var(--fs-2xl);
+  font-variant-numeric: tabular-nums;
+}
+
+.qibla-instrument__caption {
+  max-inline-size: 35ch;
+  min-block-size: 3.5em;
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--emerald-100);
+}
+
+.qibla-panel {
+  display: grid;
+  gap: var(--s-3);
+  min-inline-size: 0;
+  padding: clamp(1rem, 3vw, 1.5rem);
+}
+
+.qibla-panel p {
+  margin: 0;
+}
+.qibla-muted,
+.qibla-error {
+  font-size: var(--fs-sm);
+}
+.qibla-muted {
+  color: var(--text-muted);
+}
+.qibla-error {
+  color: var(--danger);
+}
+.qibla-panel [aria-invalid='true'] {
+  border-color: var(--danger);
+}
+.qibla-actions .btn {
+  white-space: normal;
+}
+.qibla-fields {
+  display: grid;
+  gap: var(--s-3);
+  margin-block-end: var(--s-3);
+}
+.qibla-fields label,
+.qibla-controls label {
+  display: grid;
+  gap: var(--s-1);
+  min-inline-size: 0;
+}
+.qibla-fields .input,
+.qibla-controls .input {
+  inline-size: 100%;
+}
+
+.qibla-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: var(--s-3);
+  margin: 0;
+}
+
+.qibla-details div {
+  padding: var(--s-3);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+.qibla-details dt {
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+}
+.qibla-details dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.qibla-controls {
+  display: grid;
+  gap: var(--s-2);
+  align-content: start;
+  justify-items: start;
+}
+.qibla-controls [hidden] {
+  display: none;
+}
+.qibla-controls a {
+  text-decoration: underline;
+}
+
+@media (max-width: 55.999rem) {
+  .qibla-side {
+    display: contents;
+  }
+  .qibla-instrument {
+    grid-row: 2;
+  }
+}
+
+@media (min-width: 32rem) {
+  .qibla-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 56rem) {
+  .qibla-grid {
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  }
+  .qibla-help {
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+    gap: var(--s-6);
+  }
+}

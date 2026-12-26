@@ -1,0 +1,170 @@
+{
+  "All_lectures": {
+    "path": "features/lectures/Preachers",
+    "title": "المحاضرات الدينية | مكتبة المسلم",
+    "description": "محاضرات ودروس دينية مرئية.",
+    "active": "/lectures",
+    "more": false,
+    "url": "/lectures"
+  },
+  "choosequraan": {
+    "path": "features/quran/Choose",
+    "title": "القرآن الكريم | مكتبة المسلم",
+    "description": "استمع إلى القرآن الكريم بأصوات كبار القراء أو اقرأه مع التفسير.",
+    "active": "/quran",
+    "more": false,
+    "url": "/quran"
+  },
+  "planForQuraan": {
+    "path": "features/quran/Plan",
+    "title": "خطة ختم القرآن | مكتبة المسلم",
+    "description": "جدول لتنظيم قراءة القرآن وختمه.",
+    "active": "/quran/plan",
+    "more": true,
+    "url": "/quran/plan"
+  },
+  "developer": {
+    "path": "features/contact/Developers",
+    "title": "نبذة عن المطورين | مكتبة المسلم",
+    "description": "تعرّف على مطوّر الموقع.",
+    "active": "/developer",
+    "more": true,
+    "url": "/developer"
+  },
+  "QAS": {
+    "path": "features/quiz/Questions",
+    "title": "سؤال وجواب | مكتبة المسلم",
+    "description": "أسئلة وأجوبة إسلامية سريعة.",
+    "active": "/questions",
+    "more": true,
+    "url": "/questions"
+  },
+  "books": {
+    "path": "features/books/Books",
+    "title": "الكتب | مكتبة المسلم",
+    "description": "كتب إسلامية للقراءة والتحميل في التنمية الروحية والعقيدة والسيرة وكتب الأطفال.",
+    "active": "/books",
+    "more": false,
+    "url": "/books"
+  },
+  "bahlyLectures": {
+    "path": "features/lectures/BahlyList",
+    "title": "محاضرات عبد الرحمن الباهلي | مكتبة المسلم",
+    "description": "محاضرات عبد الرحمن الباهلي المرئية.",
+    "active": "/lectures",
+    "more": false,
+    "url": "/lectures/bahly"
+  },
+  "ElghalizLectures": {
+    "path": "features/lectures/ElghalizList",
+    "title": "محاضرات محمد الغليظ | مكتبة المسلم",
+    "description": "محاضرات محمد الغليظ المرئية.",
+    "active": "/lectures",
+    "more": false,
+    "url": "/lectures/elghaliz"
+  },
+  "AmmerLecctures": {
+    "path": "features/lectures/AmmerList",
+    "title": "محاضرات أحمد عامر | مكتبة المسلم",
+    "description": "محاضرات أحمد عامر المرئية.",
+    "active": "/lectures",
+    "more": false,
+    "url": "/lectures/ammer"
+  },
+  "playLectures": {
+    "path": "features/lectures/Watch",
+    "title": "مشاهدة المحاضرة | مكتبة المسلم",
+    "description": "مشاهدة المحاضرة.",
+    "active": "/lectures",
+    "more": false,
+    "url": "/lectures/watch"
+  },
+  "Names_Of_Allah": {
+    "path": "features/names/Names",
+    "title": "أسماء الله الحسنى | مكتبة المسلم",
+    "description": "أسماء الله الحسنى ومعانيها.",
+    "active": "/names-of-allah",
+    "more": true,
+    "url": "/names-of-allah"
+  },
+  "swarNames": {
+    "path": "features/quran/Surahs",
+    "title": "المصحف كامل | مكتبة المسلم",
+    "description": "قائمة سور القرآن الكريم للقراءة والتفسير.",
+    "active": "/quran",
+    "more": false,
+    "url": "/quran/surahs"
+  },
+  "hadith": {
+    "path": "features/hadith/Hadith",
+    "title": "الأحاديث | مكتبة المسلم",
+    "description": "قسم الأحاديث النبوية.",
+    "active": "/hadith",
+    "more": true,
+    "url": "/hadith"
+  },
+  "contact": {
+    "path": "features/contact/Contact",
+    "title": "تواصل معنا | مكتبة المسلم",
+    "description": "أرسل لنا اقتراحك أو ملاحظتك.",
+    "active": "/contact",
+    "more": true,
+    "url": "/contact"
+  },
+  "moshaf_and_Tafsier": {
+    "path": "features/quran/Reader",
+    "title": "قراءة وتفسير | مكتبة المسلم",
+    "description": "اقرأ سور القرآن الكريم بخط واضح مع تفسير كل آية.",
+    "active": "/quran",
+    "more": false,
+    "url": "/quran/read"
+  },
+  "adkkar": {
+    "path": "features/adhkar/Adhkar",
+    "title": "الأذكار | مكتبة المسلم",
+    "description": "أذكار الصباح والمساء والنوم والصلاة مع عدّاد للتكرار.",
+    "active": "/adhkar",
+    "more": false,
+    "url": "/adhkar"
+  },
+  "prayerTiming": {
+    "path": "features/prayer/PrayerTimes",
+    "title": "مواقيت الصلاة | مكتبة المسلم",
+    "description": "مواقيت الصلاة حسب المحافظة مع تحديد الصلاة القادمة والوقت المتبقي.",
+    "active": "/prayer-times",
+    "more": false,
+    "url": "/prayer-times"
+  },
+  "qibla": {
+    "path": "features/qibla/Qibla",
+    "title": "اتجاه القبلة | مكتبة المسلم",
+    "description": "احسب اتجاه الكعبة المشرفة من موقعك واعرضه من الشمال الحقيقي أو باستخدام بوصلة الهاتف.",
+    "active": "/qibla",
+    "more": true,
+    "url": "/qibla"
+  },
+  "quraanAudio": {
+    "path": "features/audio/AudioPage",
+    "title": "الاستماع إلى القرآن الكريم | مكتبة المسلم",
+    "description": "استمع إلى القرآن الكريم بأصوات نخبة من القراء واختر الرواية والسورة.",
+    "active": "/quran",
+    "more": false,
+    "url": "/quran/listen"
+  },
+  "tasbih": {
+    "path": "features/tasbih/Tasbih",
+    "title": "السبحة الإلكترونية | مكتبة المسلم",
+    "description": "سبحة إلكترونية بأذكار جاهزة ومخصصة وأهداف ونسبة إنجاز، مع حفظ تلقائي.",
+    "active": "/tasbih",
+    "more": true,
+    "url": "/tasbih"
+  },
+  "index": {
+    "path": "features/home/Home",
+    "title": "الرئيسية | مكتبة المسلم",
+    "description": "مساحتك اليومية: آية اليوم، تحدٍّ يومي، سؤال إسلامي، متابعة الصلوات والعادات، وحديث وتذكير؛ إضافة إلى القرآن والأذكار والمواقيت.",
+    "active": "/",
+    "more": false,
+    "url": "/"
+  }
+}

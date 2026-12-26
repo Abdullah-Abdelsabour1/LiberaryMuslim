@@ -1,0 +1,57 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> muslim-library@1.0.0 test:e2e
+> playwright test
+
+[WebServer] (node:131) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+[WebServer] (node:144) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 38 tests using 1 worker
+
+(node:178) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 tests/journeys.spec.ts:33:3 › direct SPA route and legacy alias All_lectures (477ms)
+  ✓   2 tests/journeys.spec.ts:33:3 › direct SPA route and legacy alias choosequraan (548ms)
+  ✓   3 tests/journeys.spec.ts:33:3 › direct SPA route and legacy alias planForQuraan (439ms)
+  ✓   4 tests/journeys.spec.ts:33:3 › direct SPA route and legacy alias developer (550ms)
+  ✓   5 tests/journeys.spec.ts:33:3 › direct SPA route and legacy alias QAS (443ms)
+  ✓   6 tests/journeys.spec.ts:33:3 › direct SPA route and legacy alias books (548ms)
+  ✓   7 tests/journeys.spec.ts:33:3 › direct SPA route and legacy alias bahlyLectures (499ms)
+  ✓   8 tests/journeys.spec.ts:33:3 › direct SPA route and legacy alias ElghalizLectures (458ms)
+  ✓   9 tests/journeys.spec.ts:33:3 › direct SPA route and legacy alias AmmerLecctures (527ms)
+  ✓  10 tests/journeys.spec.ts:33:3 › direct SPA route and legacy alias playLectures (504ms)
+  ✓  11 tests/journeys.spec.ts:33:3 › direct SPA route and legacy alias Names_Of_Allah (544ms)
+  ✓  12 tests/journeys.spec.ts:33:3 › direct SPA route and legacy alias swarNames (576ms)
+  ✓  13 tests/journeys.spec.ts:33:3 › direct SPA route and legacy alias hadith (413ms)
+  ✓  14 tests/journeys.spec.ts:33:3 › direct SPA route and legacy alias contact (451ms)
+  ✓  15 tests/journeys.spec.ts:33:3 › direct SPA route and legacy alias moshaf_and_Tafsier (478ms)
+  ✓  16 tests/journeys.spec.ts:33:3 › direct SPA route and legacy alias adkkar (402ms)
+  ✓  17 tests/journeys.spec.ts:33:3 › direct SPA route and legacy alias prayerTiming (487ms)
+  ✓  18 tests/journeys.spec.ts:33:3 › direct SPA route and legacy alias quraanAudio (461ms)
+  ✓  19 tests/journeys.spec.ts:33:3 › direct SPA route and legacy alias tasbih (475ms)
+  ✓  20 tests/journeys.spec.ts:33:3 › direct SPA route and legacy alias index (549ms)
+  ✓  21 tests/journeys.spec.ts:57:1 › menu keyboard, mobile layout, history and search (540ms)
+  ✓  22 tests/journeys.spec.ts:76:1 › counter restored across reload, cancel and confirm, custom edit and deletion (906ms)
+  ✓  23 tests/journeys.spec.ts:107:1 › reading, tafsir keyboard and font storage (472ms)
+  ✓  24 tests/journeys.spec.ts:123:1 › daily cache, progress and quiz (565ms)
+  ✓  25 tests/journeys.spec.ts:137:1 › RTL tabs and counter (275ms)
+  ✓  26 tests/journeys.spec.ts:146:1 › prayer choice and countdown (392ms)
+  ✓  27 tests/journeys.spec.ts:155:1 › audio URLs, controls and single narration (364ms)
+  ✓  28 tests/journeys.spec.ts:170:1 › lecture URL and playlist (289ms)
+  ✓  29 tests/journeys.spec.ts:178:1 › retry failed data, no new errors (288ms)
+  ✓  30 tests/journeys.spec.ts:184:1 › contact validation and simulated success (324ms)
+axe tasbih []
+  ✓  31 tests/journeys.spec.ts:198:1 › axe checks for named controls and document language (537ms)
+  ✓  32 tests/journeys.spec.ts:211:1 › two tabs synchronize a counter without losing legacy counts (364ms)
+  ✓  33 tests/journeys.spec.ts:218:1 › an unavailable hadith source keeps its original message (216ms)
+  -  34 tests/journeys.spec.ts:222:1 › optional native MP3 playback from a captured provider file
+  ✓  35 tests/journeys.spec.ts:237:1 › SPA navigation keeps the same document, layout and query cache (743ms)
+  ✓  36 tests/journeys.spec.ts:267:1 › legacy reader query and hash are preserved on redirect (193ms)
+  ✓  37 tests/journeys.spec.ts:272:1 › unknown path remains within the SPA and can return home (200ms)
+  ✓  38 tests/journeys.spec.ts:278:1 › hash links and browser back restore the previous scroll position (446ms)
+
+  1 skipped
+  37 passed (18.1s)
