@@ -1,28 +1,18 @@
-import { PageHead } from '@/shared/PageHead'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { z } from 'zod'
-import { useResource } from '@/shared/api'
-import { useState, useMemo } from 'react'
-import { audioApi } from '@/shared/api'
-import { variable } from '@/shared/ui'
-import { usePlayer, useSession, time } from './player'
-const portraits = [
-  'ياسرالدوسرس',
-  'وديع اليمني',
-  'هزاع البلوشي',
-  'ناصر القطامي',
-  'منصور السالمي',
-  'ماهر المعيقلي',
-  'فارس عابد',
-  'عبدالباسط عبد الصمد',
-  'عبد الله كامل',
-  'خالد الجليل',
-  'المنشاوي',
-  'العفاسي',
-  'السديسي',
-  'الحصري',
-  'البنا',
-  'اسلام صبحي',
-]
+import { PageHead } from '@/shared/PageHead'
+import { audioApi, useResource } from '@/shared/api'
+import { fmt, normalize, Search, variable } from '@/shared/ui'
+import { time, usePlayer, useSession } from './player'
+import { ReciterPortrait } from './ReciterPortrait'
+import './audio-page.css'
+
+const featuredReaders = [123, 51, 102, 112, 118, 253]
+const readersPerBatch = 24
+
+function readerKey(name: string) {
+  return normalize(name).replaceAll(' ', '')
+}
 
 const item = z.object({ id: z.coerce.number(), name: z.string() })
 const catalog = z.object({ reciters: z.array(item) })
@@ -32,14 +22,42 @@ const details = z.object({
   ),
 })
 const chaptersSchema = z.object({ suwar: z.array(item) })
+type Track = { id: number; url: string; name: string }
+
+function LoadError({ children, retry }: { children: string; retry: () => void }) {
+  return (
+    <div className="alert alert--error audio-error" role="alert">
+      <span>{children}</span>
+      <button className="btn btn--sm btn--secondary" type="button" onClick={retry}>
+        إعادة المحاولة
+      </button>
+    </div>
+  )
+}
+
 export default function AudioPage() {
-  const [reader, setReader] = useState(''),
-    [version, setVersion] = useState<string | null>(null),
-    [track, setTrack] = useState('')
+  const [reader, setReader] = useState('')
+  const [version, setVersion] = useState('')
+  const [readerSearch, setReaderSearch] = useState('')
+  const [surahSearch, setSurahSearch] = useState('')
+  const [choosingReader, setChoosingReader] = useState(false)
+  const [readerLimit, setReaderLimit] = useState(readersPerBatch)
+  const [hasPlayed, setHasPlayed] = useState(false)
+  const [queue, setQueue] = useState<{
+    tracks: Track[]
+    index: number
+    artist: string
+    narration: string
+    readerId: number
+  }>()
+  const chooseButton = useRef<HTMLButtonElement>(null)
+  const surahScroll = useRef<HTMLDivElement>(null)
+  const activeTrackButton = useRef<HTMLButtonElement>(null)
+
   const readers = useResource(audioApi + '/reciters?language=ar', catalog)
   const narrations = useResource(audioApi + '/reciters?language=ar&reciter=' + reader, details, !!reader)
   const versions = narrations.data?.reciters[0]?.moshaf ?? []
-  const versionId = version ?? (versions.length === 1 ? String(versions[0].id) : '')
+  const versionId = version || (versions.length === 1 ? String(versions[0].id) : '')
   const current = versions.find((v) => String(v.id) === versionId)
   const chapters = useResource(audioApi + '/suwar', chaptersSchema, !!current)
   const tracks = useMemo(() => {
@@ -47,296 +65,459 @@ export default function AudioPage() {
     const lookup = new Map(chapters.data.suwar.map((s) => [String(s.id), s.name]))
     return current.surah_list
       .split(',')
+      .map((id) => id.trim())
       .filter((id) => lookup.has(id))
-      .map((id) => ({ id: current.server + id.padStart(3, '0') + '.mp3', name: lookup.get(id) ?? '' }))
+      .map((id) => ({
+        id: Number(id),
+        url: current.server + id.padStart(3, '0') + '.mp3',
+        name: lookup.get(id) ?? '',
+      }))
   }, [current, chapters.data])
-  const index = tracks.findIndex((t) => t.id === track)
-  const {
-    audio,
-    meta,
-    start,
-    loading,
-    setLoading,
-    playing,
-    setPlaying,
-    failed,
-    setFailed,
-    muted,
-    mute,
-    speed,
-    rate,
-    toggle,
-    position,
-    setPosition,
-    duration,
-    setDuration,
-    pct,
-  } = usePlayer()
-  function play(url: string) {
-    setTrack(url)
-    const item = tracks.find((t) => t.id === url)
-    if (!item || !current) return
-    const artist = readers.data?.reciters.find((r) => String(r.id) === reader)?.name ?? ''
-    start(url, 'سورة ' + item.name.replace(/^سورة\s*/, ''), artist, current.name)
+
+  const reciters = readers.data?.reciters ?? []
+  const artist = reciters.find((reciter) => String(reciter.id) === reader)?.name ?? ''
+  const popular = featuredReaders
+    .map((id) => reciters.find((candidate) => candidate.id === id))
+    .filter((reciter) => reciter !== undefined)
+  const visibleReaders = reciters.filter((reciter) =>
+    readerKey(reciter.name).includes(readerKey(readerSearch)),
+  )
+  const displayedReaders = choosingReader
+    ? visibleReaders.slice(0, readerLimit)
+    : popular.length
+      ? popular
+      : reciters.slice(0, 6)
+  const surahQuery = normalize(surahSearch).replace(/^سوره\s+/, '')
+  const visibleTracks = tracks.filter(
+    (track) =>
+      normalize(track.name).includes(surahQuery) ||
+      String(track.id) === surahQuery ||
+      fmt(track.id) === surahQuery,
+  )
+
+  const player = usePlayer()
+  const activeTrack = queue?.tracks[queue.index]
+  const playLabel = player.playing ? 'إيقاف مؤقت' : 'تشغيل'
+  const playIcon = player.playing ? 'fa-pause' : 'fa-play'
+
+  useEffect(() => {
+    const list = surahScroll.current
+    const button = activeTrackButton.current
+    if (!list || !button) return
+    const viewport = list.getBoundingClientRect()
+    const row = button.getBoundingClientRect()
+    if (row.top < viewport.top) list.scrollTop -= viewport.top - row.top
+    else if (row.bottom > viewport.bottom) list.scrollTop += row.bottom - viewport.bottom
+  }, [activeTrack?.url])
+
+  function clearSelectionPlayback() {
+    player.stop()
+    setQueue(undefined)
+    setHasPlayed(false)
+    setSurahSearch('')
   }
+
+  function pickReader(id: number) {
+    const next = String(id)
+    if (next !== reader) {
+      clearSelectionPlayback()
+      setReader(next)
+      setVersion('')
+    }
+    setReaderSearch('')
+    setChoosingReader(false)
+  }
+
+  function startPlayback(selection: NonNullable<typeof queue>) {
+    const track = selection.tracks[selection.index]
+    if (!track) return
+    setQueue(selection)
+    player.start(
+      track.url,
+      'سورة ' + track.name.replace(/^سورة\s*/, ''),
+      selection.artist,
+      selection.narration,
+    )
+  }
+
+  function playTrack(track: Track, index: number) {
+    if (!current) return
+    if (track.url === activeTrack?.url && !player.failed) {
+      player.toggle()
+      return
+    }
+    startPlayback({ tracks, index, artist, narration: current.name, readerId: Number(reader) })
+  }
+
   function go(step: number) {
-    const t = tracks[index + step]
-    if (t) play(t.id)
+    if (queue) startPlayback({ ...queue, index: queue.index + step })
   }
-  useSession(go, audio)
-  const error = readers.isError
-    ? 'تعذّر تحميل قائمة القراء. تحقق من اتصالك بالإنترنت ثم أعد تحميل الصفحة.'
-    : narrations.isError
-      ? 'تعذّر تحميل الروايات المتاحة لهذا القارئ. حاول مرة أخرى.'
-      : chapters.isError
-        ? 'تعذّر تحميل قائمة السور. حاول مرة أخرى.'
-        : failed
-          ? 'تعذّر تشغيل هذه السورة. جرّب سورة أو رواية أخرى.'
-          : ''
+
+  function togglePlayback() {
+    if (player.failed && queue) startPlayback(queue)
+    else player.toggle()
+  }
+
+  useSession(go, player.audio)
+
   return (
-    <main id="main">
+    <main id="main" className="audio-page">
       <PageHead
         label="الاستماع"
-        title="رحلة طيبة في رحاب القرآن الكريم"
-        description="اختر القارئ والرواية والسورة، ثم اضغط تشغيل."
+        title="الاستماع إلى القرآن الكريم"
+        description="اختر قارئك، وابحث عن السورة التي تريد الاستماع إليها."
         parent={{ href: '/quran', label: 'القرآن الكريم' }}
       />
-      <section className="section section--tight container container--narrow" aria-label="مشغل القرآن الكريم">
-        <div className="player-shell card">
-          <div className="player-pickers">
-            <div className="field">
-              <label className="label" htmlFor="choose__reciters">
-                القارئ
-              </label>
-              <select
-                className="select"
-                id="choose__reciters"
-                value={reader}
-                onChange={(e) => {
-                  setReader(e.target.value)
-                  setVersion(null)
-                  setTrack('')
-                }}
-                disabled={false}
+      <div className="section section--tight container audio-workspace">
+        <section className="audio-readers" aria-labelledby="audio-readers-title">
+          <div className="audio-heading">
+            <h2 id="audio-readers-title">{choosingReader ? 'جميع القرّاء' : 'القرّاء'}</h2>
+            {reciters.length > 0 && (
+              <button
+                ref={chooseButton}
+                className="btn btn--secondary btn--sm"
+                type="button"
+                aria-expanded={choosingReader}
+                aria-controls="audio-reciter-picker"
+                onClick={() => setChoosingReader(!choosingReader)}
               >
-                <option value="">
-                  {readers.isError
-                    ? 'تعذّر تحميل القراء'
-                    : readers.isPending
-                      ? 'جارٍ تحميل القراء…'
-                      : 'اختر القارئ'}
-                </option>
-                {readers.data?.reciters.map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {x.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="field">
-              <label className="label" htmlFor="choose__moshaf">
-                الرواية
-              </label>
-              <select
-                className="select"
-                id="choose__moshaf"
-                value={versionId}
-                onChange={(e) => {
-                  setVersion(e.target.value)
-                  setTrack('')
-                }}
-                disabled={!versions.length}
-              >
-                <option value="">{'اختر الرواية'}</option>
-                {versions.map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {x.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="field">
-              <label className="label" htmlFor="choose__Surah">
-                السورة
-              </label>
-              <select
-                className="select"
-                id="choose__Surah"
-                value={track}
-                onChange={(e) => {
-                  play(e.target.value)
-                }}
-                disabled={!tracks.length}
-              >
-                <option value="">{'اختر السورة'}</option>
-                {tracks.map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {x.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-          <div className="player-status" id="playerStatus" role="alert" aria-live="assertive">
-            {error && (
-              <div className="alert alert--error">
-                <i className="fa-solid fa-triangle-exclamation" aria-hidden="true" />
-                <span>{error}</span>
-              </div>
+                <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
+                {choosingReader ? 'إغلاق دليل القرّاء' : artist ? 'تغيير القارئ' : 'اختيار قارئ'}
+              </button>
             )}
           </div>
-          <div
-            id="player"
-            aria-label="أدوات التحكم في التشغيل"
-            className={'player' + (loading ? ' is-loading' : '') + (playing ? ' is-playing' : '')}
-          >
-            <div className="player__now">
-              <span className="star-badge player__badge" aria-hidden="true">
-                <i className="fa-solid fa-headphones"></i>
-              </span>
-              <div>
-                <p className="player__title" id="npTitle">
-                  {meta?.title ?? 'اختر القارئ والسورة لبدء الاستماع'}
-                </p>
-                <p className="player__sub" id="npSub">
-                  {meta?.sub ?? 'لم يتم اختيار سورة بعد'}
-                </p>
-              </div>
-            </div>
-            <div className="player__seek">
-              <span className="player__time num" id="tCur">
-                {time(position)}
-              </span>
-              <input
-                type="range"
-                id="seek"
-                min="0"
-                max="100"
-                step="0.1"
-                aria-label="موضع التشغيل"
-                disabled={!meta}
-                value={pct}
-                style={variable('p', pct + '%')}
-                onChange={(e) => {
-                  if (audio.current && duration)
-                    audio.current.currentTime = (Number(e.target.value) * duration) / 100
+          {readers.isError ? (
+            <LoadError retry={() => void readers.refetch()}>تعذّر تحميل قائمة القراء.</LoadError>
+          ) : readers.isPending ? (
+            <p className="text-muted" role="status">
+              جارٍ تحميل القراء…
+            </p>
+          ) : !reciters.length ? (
+            <p className="text-muted" role="status">
+              لا يوجد قراء متاحون حاليًا.
+            </p>
+          ) : null}
+          <div id="audio-reciter-picker">
+            {choosingReader && (
+              <Search
+                label="ابحث باسم القارئ"
+                value={readerSearch}
+                change={(value) => {
+                  setReaderSearch(value)
+                  setReaderLimit(readersPerBatch)
                 }}
-                aria-valuetext={time(position) + ' من ' + time(duration)}
               />
-              <span className="player__time num" id="tDur">
-                {time(duration)}
-              </span>
-            </div>
-            <div className="player__controls">
+            )}
+            {choosingReader && !visibleReaders.length && (
+              <p className="text-muted" role="status">
+                لا يوجد قارئ يطابق البحث.
+              </p>
+            )}
+            {!!displayedReaders.length && (
+              <ul className={'audio-portraits' + (choosingReader ? ' audio-portraits--catalog' : '')}>
+                {displayedReaders.map((reciter) => (
+                  <li key={reciter.id}>
+                    <button
+                      type="button"
+                      className="audio-reciter-card"
+                      aria-pressed={String(reciter.id) === reader}
+                      onClick={() => {
+                        pickReader(reciter.id)
+                        if (choosingReader) chooseButton.current?.focus()
+                      }}
+                    >
+                      <ReciterPortrait id={reciter.id} name={reciter.name} />
+                      <span className="audio-reciter-name">{reciter.name}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {choosingReader && visibleReaders.length > readerLimit && (
               <button
                 type="button"
-                className="icon-btn"
-                id="btnSpeed"
-                title="سرعة التشغيل"
-                onClick={() => speed()}
-                disabled={!meta}
-                aria-label={'سرعة التشغيل: ' + rate + ' ضعف'}
+                className="btn btn--secondary audio-more-readers"
+                onClick={() => setReaderLimit(readerLimit + readersPerBatch)}
               >
-                <span className="num">{rate + '×'}</span>
+                عرض المزيد من القرّاء
               </button>
-              <button
-                type="button"
-                className="icon-btn"
-                id="btnPrev"
-                aria-label="السورة السابقة"
-                title="السورة السابقة"
-                onClick={() => go(-1)}
-                disabled={index <= 0}
-              >
-                <i className="fa-solid fa-forward-step" aria-hidden="true"></i>
-              </button>
-              <button
-                type="button"
-                className="btn btn--icon player__play"
-                id="btnPlay"
-                onClick={() => toggle()}
-                disabled={!meta}
-                aria-label={playing ? 'إيقاف مؤقت' : 'تشغيل'}
-              >
-                <i aria-hidden="true" className={playing ? 'fa-solid fa-pause' : 'fa-solid fa-play'}></i>
-              </button>
-              <button
-                type="button"
-                className="icon-btn"
-                id="btnNext"
-                aria-label="السورة التالية"
-                title="السورة التالية"
-                onClick={() => go(1)}
-                disabled={index < 0 || index >= tracks.length - 1}
-              >
-                <i className="fa-solid fa-backward-step" aria-hidden="true"></i>
-              </button>
-              <button
-                type="button"
-                className="icon-btn"
-                id="btnMute"
-                title="كتم الصوت"
-                onClick={() => mute()}
-                disabled={!meta}
-                aria-label={muted ? 'إلغاء كتم الصوت' : 'كتم الصوت'}
-              >
-                <i
-                  aria-hidden="true"
-                  className={muted ? 'fa-solid fa-volume-xmark' : 'fa-solid fa-volume-high'}
-                ></i>
-              </button>
-            </div>
-            <audio
-              id="audioPlayer"
-              preload="none"
-              hidden={true}
-              ref={audio}
-              onLoadStart={() => setLoading(true)}
-              onCanPlay={() => setLoading(false)}
-              onPlaying={() => {
-                setPlaying(true)
-                setLoading(false)
-              }}
-              onPause={() => setPlaying(false)}
-              onEnded={() => setPlaying(false)}
-              onTimeUpdate={(e) => setPosition(e.currentTarget.currentTime)}
-              onDurationChange={(e) => setDuration(e.currentTarget.duration || 0)}
-              onError={() => {
-                setLoading(false)
-                setFailed(true)
-              }}
-              onLoadedData={() => setFailed(false)}
-            >
-              المتصفح الحالي لا يدعم تشغيل الصوت.
-            </audio>
+            )}
           </div>
-        </div>
-      </section>
-      <section className="section container reciters" aria-labelledby="reciters-title">
-        <div className="section-head">
-          <div>
-            <span className="eyebrow">القراء</span>
-            <h2 id="reciters-title">أشهر القراء</h2>
-          </div>
-        </div>
-        <div className="reciter-grid" id="reciterGrid">
-          {portraits.map((n) => (
-            <article className="reciter__card card" key={n}>
-              <div className="image">
-                <img
-                  src={'/reciter_images/' + n + '.jpg'}
-                  alt=""
-                  width="200"
-                  height="200"
-                  loading="lazy"
-                  decoding="async"
-                />
+          {!!reader && (
+            <section className="audio-selection" aria-labelledby="audio-narration-title">
+              <div className="audio-narration-header">
+                <h3 id="audio-narration-title">الرواية</h3>
+                <div className="audio-selected-reader">
+                  <ReciterPortrait key={reader} id={Number(reader)} name={artist} />
+                  <strong>{artist}</strong>
+                </div>
               </div>
-              <p className="reciter__name">{n}</p>
-            </article>
-          ))}
-        </div>
-      </section>
+              {narrations.isError ? (
+                <LoadError retry={() => void narrations.refetch()}>تعذّر تحميل روايات هذا القارئ.</LoadError>
+              ) : narrations.isPending ? (
+                <p className="text-muted" role="status">
+                  جارٍ تحميل الروايات…
+                </p>
+              ) : versions.length > 1 ? (
+                <fieldset className="audio-narration-options">
+                  <legend className="sr-only">اختر الرواية</legend>
+                  {versions.map((entry) => {
+                    const selected = String(entry.id) === versionId
+                    return (
+                      <label className="audio-narration-option" key={entry.id}>
+                        <input
+                          type="radio"
+                          name="audio-narration"
+                          checked={selected}
+                          onChange={() => {
+                            clearSelectionPlayback()
+                            setVersion(String(entry.id))
+                          }}
+                        />
+                        <span>{entry.name}</span>
+                        {selected && (
+                          <span className="audio-narration-status" aria-hidden="true">
+                            مختارة
+                          </span>
+                        )}
+                      </label>
+                    )
+                  })}
+                </fieldset>
+              ) : (
+                <p className="audio-narration-summary" role="status">
+                  {current ? (
+                    <>
+                      <i className="fa-solid fa-circle-check" aria-hidden="true" />
+                      <span>
+                        <span className="sr-only">الرواية المختارة </span>
+                        {current.name}
+                      </span>
+                      <span className="audio-narration-status" aria-hidden="true">
+                        مختارة
+                      </span>
+                    </>
+                  ) : (
+                    'لا توجد روايات متاحة لهذا القارئ.'
+                  )}
+                </p>
+              )}
+            </section>
+          )}
+        </section>
+        <section id="player" aria-labelledby="audio-now-title" className="player audio-main-player">
+          <div className="player__now">
+            <ReciterPortrait key={queue?.readerId} id={queue?.readerId} name={queue?.artist} />
+            <div>
+              <h2 id="audio-now-title">مشغّل التلاوة</h2>
+              <p className="player__title" aria-live="polite">
+                {player.meta?.title ?? 'جاهز للاستماع'}
+              </p>
+              <p className="player__sub">{player.meta?.sub ?? 'اختر قارئًا ثم اضغط على السورة لتشغيلها.'}</p>
+            </div>
+          </div>
+          <div className="player__seek">
+            <span className="player__time num">{time(player.position)}</span>
+            <input
+              type="range"
+              min="0"
+              max="100"
+              step="0.1"
+              aria-label="موضع التشغيل"
+              aria-valuetext={time(player.position) + ' من ' + time(player.duration)}
+              disabled={!player.duration}
+              value={player.pct}
+              style={variable('p', player.pct + '%')}
+              onChange={(event) => {
+                if (player.audio.current && player.duration)
+                  player.audio.current.currentTime = (Number(event.target.value) * player.duration) / 100
+              }}
+            />
+            <span className="player__time num">{time(player.duration)}</span>
+          </div>
+          <div className="player__controls">
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={player.speed}
+              disabled={!player.meta}
+              title="سرعة التشغيل"
+              aria-label={'سرعة التشغيل: ' + player.rate + ' ضعف'}
+            >
+              <span className="num">{player.rate + '×'}</span>
+            </button>
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label="السورة السابقة"
+              onClick={() => go(-1)}
+              disabled={!queue || queue.index === 0}
+            >
+              <i className="fa-solid fa-forward-step" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="btn btn--icon player__play"
+              onClick={togglePlayback}
+              disabled={!player.meta}
+              aria-label={playLabel}
+            >
+              <i className={'fa-solid ' + playIcon} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label="السورة التالية"
+              onClick={() => go(1)}
+              disabled={!queue || queue.index >= queue.tracks.length - 1}
+            >
+              <i className="fa-solid fa-backward-step" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={player.mute}
+              disabled={!player.meta}
+              aria-label={player.muted ? 'إلغاء كتم الصوت' : 'كتم الصوت'}
+            >
+              <i
+                className={'fa-solid ' + (player.muted ? 'fa-volume-xmark' : 'fa-volume-high')}
+                aria-hidden="true"
+              />
+            </button>
+          </div>
+          {player.loading && (
+            <p className="player__sub audio-player-status" role="status">
+              جارٍ تحميل التلاوة…
+            </p>
+          )}
+          {player.failed && (
+            <LoadError retry={togglePlayback}>
+              تعذّر تشغيل التلاوة. تحقق من الاتصال أو اختر سورة أخرى.
+            </LoadError>
+          )}
+          <audio
+            id="audioPlayer"
+            preload="none"
+            hidden
+            ref={player.audio}
+            onCanPlay={() => player.setLoading(false)}
+            onWaiting={(event) => {
+              if (event.currentTarget.hasAttribute('src')) player.setLoading(true)
+            }}
+            onPlaying={(event) => {
+              if (!event.currentTarget.hasAttribute('src')) return
+              setHasPlayed(true)
+              player.setPlaying(true)
+              player.setLoading(false)
+              player.setFailed(false)
+            }}
+            onPause={() => {
+              player.setPlaying(false)
+              player.setLoading(false)
+            }}
+            onEnded={() => {
+              player.setPlaying(false)
+              player.setLoading(false)
+            }}
+            onTimeUpdate={(event) => player.setPosition(event.currentTarget.currentTime)}
+            onDurationChange={(event) => {
+              const duration = event.currentTarget.duration
+              player.setDuration(Number.isFinite(duration) ? duration : 0)
+            }}
+            onError={(event) => {
+              if (!event.currentTarget.hasAttribute('src')) return
+              player.setPlaying(false)
+              player.setLoading(false)
+              player.setFailed(true)
+            }}
+          />
+        </section>
+        <section className="card audio-suwar" aria-labelledby="audio-suwar-title">
+          <div className="audio-heading">
+            <h2 id="audio-suwar-title">السور المتاحة</h2>
+            {!!tracks.length && <span className="text-muted">{fmt(tracks.length)} سورة</span>}
+          </div>
+          {!current ? (
+            <p className="text-muted">
+              {artist ? 'اختر رواية لعرض السور المتاحة.' : 'اختر قارئًا لعرض السور المتاحة.'}
+            </p>
+          ) : chapters.isError ? (
+            <LoadError retry={() => void chapters.refetch()}>تعذّر تحميل قائمة السور.</LoadError>
+          ) : chapters.isPending ? (
+            <p className="text-muted" role="status">
+              جارٍ تحميل السور…
+            </p>
+          ) : !tracks.length ? (
+            <p className="text-muted">لا توجد سور متاحة لهذه الرواية.</p>
+          ) : (
+            <>
+              <Search
+                label="ابحث باسم السورة أو رقمها"
+                value={surahSearch}
+                change={(value) => {
+                  setSurahSearch(value)
+                  if (surahScroll.current) surahScroll.current.scrollTop = 0
+                }}
+              />
+              {visibleTracks.length ? (
+                <div
+                  className="audio-track-scroll"
+                  ref={surahScroll}
+                  role="region"
+                  aria-label="قائمة أسماء السور"
+                  tabIndex={0}
+                >
+                  <ul className="audio-track-list">
+                    {visibleTracks.map((track) => {
+                      const active = activeTrack?.url === track.url
+                      return (
+                        <li key={track.id}>
+                          <button
+                            className="audio-track"
+                            ref={active ? activeTrackButton : undefined}
+                            type="button"
+                            aria-current={active || undefined}
+                            aria-label={
+                              (active && player.playing ? 'إيقاف مؤقت لسورة ' : 'تشغيل سورة ') + track.name
+                            }
+                            onClick={() => playTrack(track, tracks.indexOf(track))}
+                          >
+                            <span className="audio-track-number num">{fmt(track.id)}</span>
+                            <span className="audio-track-name">{track.name}</span>
+                            <i className={'fa-solid ' + (active ? playIcon : 'fa-play')} aria-hidden="true" />
+                          </button>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </div>
+              ) : (
+                <p className="text-muted" role="status">
+                  لا توجد سورة تطابق البحث.
+                </p>
+              )}
+            </>
+          )}
+        </section>
+      </div>
+      {hasPlayed && player.meta && (
+        <aside className="audio-mini" aria-label="المشغّل المصغّر">
+          <div className="audio-mini-text">
+            <p>{player.meta.title}</p>
+            <p>{player.failed ? 'تعذّر تشغيل التلاوة' : player.loading ? 'جارٍ التحميل…' : queue?.artist}</p>
+          </div>
+          <button
+            type="button"
+            className="btn btn--icon"
+            onClick={togglePlayback}
+            aria-label={player.failed ? 'إعادة تشغيل التلاوة' : playLabel}
+          >
+            <i className={'fa-solid ' + playIcon} aria-hidden="true" />
+          </button>
+          <div className="audio-mini-progress" style={variable('p', player.pct + '%')} aria-hidden="true" />
+        </aside>
+      )}
     </main>
   )
 }

@@ -1,0 +1,15 @@
+{
+  "morning_azkar": [{ "id": 1, "text": "أصبحنا وأصبح الملك لله", "count": 1 }],
+  "evening_azkar": [{ "id": 1, "text": "أمسينا وأمسى الملك لله", "count": 1 }],
+  "sleep_azkar": [{ "id": 1, "text": "باسمك اللهم أموت وأحيا", "count": 1 }],
+  "prayer_later_azkar": [{ "id": 1, "text": "أستغفر الله", "count": 3 }],
+  "adhan_azkar": [{ "id": 1, "text": "لا حول ولا قوة إلا بالله", "count": 1 }],
+  "wudu_azkar": [{ "id": 1, "text": "بسم الله", "count": 1 }],
+  "mosque_azkar": [{ "id": 1, "text": "اللهم افتح لي أبواب رحمتك", "count": 1 }],
+  "food_azkar": [{ "id": 1, "text": "الحمد لله الذي أطعمنا وسقانا", "count": 1 }],
+  "prayer_azkar": [{ "id": 1, "text": "سبحان ربي العظيم", "count": 3 }],
+  "wake_up_azkar": [
+    { "id": 2, "text": "الحمد لله الذي عافاني في جسدي", "count": 1 },
+    { "id": 1, "text": "الحمد لله الذي أحيانا", "count": 1 }
+  ]
+}

@@ -1,5 +1,15 @@
 import { useRef, useState, useEffect, useEffectEvent, type RefObject } from 'react'
 const rates = [1, 1.25, 1.5, 0.75]
+
+function releaseAudio(element: HTMLAudioElement | null) {
+  if (element?.hasAttribute('src')) {
+    element.pause()
+    element.removeAttribute('src')
+    element.load()
+  }
+  if (navigator.mediaSession) navigator.mediaSession.metadata = null
+}
+
 export function time(t: number) {
   if (!Number.isFinite(t) || t < 0) t = 0
   const h = Math.floor(t / 3600),
@@ -19,26 +29,39 @@ export function usePlayer() {
     [rate, setRate] = useState(1)
   useEffect(() => {
     const element = audio.current
-    return () => {
-      if (element) {
-        element.pause()
-        element.removeAttribute('src')
-        element.load()
-      }
-      if (navigator.mediaSession) navigator.mediaSession.metadata = null
-    }
+    return () => releaseAudio(element)
   }, [])
+  function stop() {
+    releaseAudio(audio.current)
+    setMeta(undefined)
+    setPlaying(false)
+    setLoading(false)
+    setFailed(false)
+    setPosition(0)
+    setDuration(0)
+  }
+  function resume(element: HTMLAudioElement) {
+    const source = element.src
+    void element.play().catch((error: unknown) => {
+      if (element.src !== source || (error instanceof DOMException && error.name === 'AbortError')) return
+      setPlaying(false)
+      setLoading(false)
+      setFailed(true)
+    })
+  }
   function start(url: string, title: string, artist: string, album: string) {
     const a = audio.current
     if (!a) return
     setMeta({ title, sub: artist + ' — ' + album })
     setFailed(false)
+    setPlaying(false)
+    setLoading(true)
     setPosition(0)
     setDuration(0)
     a.defaultPlaybackRate = rate
     a.src = url
     a.playbackRate = rate
-    void a.play().catch(() => {})
+    resume(a)
     if (navigator.mediaSession && window.MediaMetadata)
       navigator.mediaSession.metadata = new MediaMetadata({ title, artist, album: 'القرآن الكريم' })
   }
@@ -58,8 +81,8 @@ export function usePlayer() {
   }
   function toggle() {
     const a = audio.current
-    if (a) {
-      if (a.paused) void a.play().catch(() => {})
+    if (a?.hasAttribute('src')) {
+      if (a.paused) resume(a)
       else a.pause()
     }
   }
@@ -67,6 +90,7 @@ export function usePlayer() {
     audio,
     meta,
     start,
+    stop,
     loading,
     setLoading,
     playing,
@@ -91,7 +115,10 @@ export function useSession(go: (step: number) => void, audio: RefObject<HTMLAudi
     const session = navigator.mediaSession
     if (!session) return
     const actions = {
-      play: () => void audio.current?.play().catch(() => {}),
+      play: () => {
+        const element = audio.current
+        if (element?.hasAttribute('src')) void element.play().catch(() => {})
+      },
       pause: () => audio.current?.pause(),
       previoustrack: () => move(-1),
       nexttrack: () => move(1),

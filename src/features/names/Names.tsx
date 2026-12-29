@@ -1,12 +1,9 @@
 import { PageHead } from '@/shared/PageHead'
-import { z } from 'zod'
-import { useResource } from '@/shared/api'
+import { useDivineNames } from '@/shared/worshipContent'
 import { Search, useFilter } from '@/shared/ui'
 import { fmt } from '@/shared/ui'
-import { library } from '@/shared/api'
-const names = z.array(z.object({ id: z.coerce.number(), name: z.string(), text: z.string() }))
 export default function Names() {
-  const result = useResource(library + '/NameOfAllah/', names)
+  const result = useDivineNames()
   const filter = useFilter(result.data ?? [], (x) => x.name + ' ' + fmt(x.id) + ' ' + x.text)
   return (
     <main id="main">

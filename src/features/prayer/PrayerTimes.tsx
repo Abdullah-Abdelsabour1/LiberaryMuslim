@@ -1,36 +1,9 @@
 import { PageHead } from '@/shared/PageHead'
-import { z } from 'zod'
-import { useResource } from '@/shared/api'
 import { useEffect, useState } from 'react'
-import { library, prayerApi } from '@/shared/api'
 import { useInitial, save, read } from '@/shared/storage'
 import { variable } from '@/shared/ui'
 import { ar, seconds, calculate, order } from './clock'
-const locations = z
-  .array(z.unknown())
-  .transform((a) => a.slice(0, 3))
-  .pipe(
-    z.tuple([
-      z.unknown(),
-      z.unknown(),
-      z.object({
-        data: z.array(z.object({ governorate_name_en: z.string(), governorate_name_ar: z.string() })),
-      }),
-    ]),
-  )
-const schema = z.object({
-  data: z.object({
-    timings: z.looseObject({
-      Fajr: z.string(),
-      Sunrise: z.string(),
-      Dhuhr: z.string(),
-      Asr: z.string(),
-      Maghrib: z.string(),
-      Isha: z.string(),
-    }),
-    meta: z.object({ timezone: z.string().optional() }).optional(),
-  }),
-})
+import { cairo, defaultPlace, restorePrayerPlace, usePrayerTimes } from './usePrayerTimes'
 const names = {
   Fajr: 'الفجر',
   Sunrise: 'شروق الشمس',
@@ -58,7 +31,7 @@ function format12(time: string) {
   )
 }
 export default function PrayerTimes() {
-  const [gov, setGov] = useInitial('Assiut', () => read('prayer-governorate') || 'Assiut')
+  const [gov, setGov] = useInitial(defaultPlace, () => restorePrayerPlace(read('prayer-governorate')))
   const [now, setNow] = useInitial<Date | null>(null, () => new Date())
   const [ticked, setTicked] = useState(false)
   useEffect(() => {
@@ -68,25 +41,28 @@ export default function PrayerTimes() {
     }, 1000)
     return () => clearInterval(timer)
   }, [setNow])
-  const cities = useResource(library + '/government/', locations).data?.[2]?.data
-  const city = cities?.find((c) => c.governorate_name_en === gov)
-  const result = useResource(
-    prayerApi + '/timingsByCity?city=' + encodeURIComponent(gov) + '&country=EG',
-    schema,
-    !!now,
-    60000,
-  )
-  const times = result.data?.data.timings,
-    timeZone = result.data?.data.meta?.timezone ?? 'Africa/Cairo'
+  const { places, result } = usePrayerTimes(gov, now)
+  const cities = places.data ?? []
+  const city =
+    result.data?.city ??
+    cities.find((place) => place.id === gov)?.name ??
+    (gov === defaultPlace ? 'أسيوط' : 'المدينة المحفوظة')
+  const times = result.data?.times,
+    timeZone = cairo
   const long = { timeZone, year: 'numeric', month: 'long', day: 'numeric' } as const
-  const progress = times && now ? calculate(times, now, timeZone) : null,
+  const progress = times && now ? calculate(times, now, timeZone, result.data?.nextFajr) : null,
     next = progress?.next
+  const tomorrowFajrIsEstimated =
+    progress?.next === 'Fajr' &&
+    times &&
+    progress.now >= seconds(times.Isha) &&
+    result.data?.nextFajrSource === 'method-only'
   return (
     <main id="main">
       <PageHead
         label="مواقيت الصلاة"
         title="مواقيت الصلاة"
-        description="اعرف موعد الصلاة القادمة والوقت المتبقي لها حسب المحافظة."
+        description="اعرف موعد الصلاة القادمة والوقت المتبقي لها حسب المدينة في مصر."
       />
       <section className="section section--tight container PrayerTiming">
         <div className="prayer-hero card" aria-live="off">
@@ -94,7 +70,7 @@ export default function PrayerTimes() {
             <span className="eyebrow">الصلاة القادمة</span>
             <h2 id="nextName">{next ? names[next] : '—'}</h2>
             <p className="prayer-hero__time" id="nextTime">
-              {next && times ? <>الساعة {format12(times[next])}</> : '\u00a0'}
+              {progress ? <>الساعة {format12(progress.nextTime)}</> : '\u00a0'}
             </p>
           </div>
           <div className="prayer-hero__count">
@@ -154,15 +130,14 @@ export default function PrayerTimes() {
                 {
                   <>
                     {' '}
-                    {city?.governorate_name_ar ?? 'أسيوط'}{' '}
-                    <i className="fa-solid fa-location-dot" aria-hidden="true" />
+                    {city} <i className="fa-solid fa-location-dot" aria-hidden="true" />
                   </>
                 }
               </div>
             </div>
             <div className="field">
               <label className="label" htmlFor="select_governorate">
-                اختر المحافظة
+                اختر المدينة
               </label>
               <select
                 id="select_governorate"
@@ -173,20 +148,32 @@ export default function PrayerTimes() {
                   save('prayer-governorate', e.target.value)
                 }}
               >
-                <optgroup className="options" id="options" label="المحافظات">
-                  {cities?.map((c) => (
-                    <option
-                      key={c.governorate_name_en}
-                      value={c.governorate_name_en}
-                      data-gov={c.governorate_name_ar}
-                    >
-                      {c.governorate_name_ar}
+                <optgroup className="options" id="options" label="مدن مصر">
+                  {!cities.some((place) => place.id === gov) && <option value={gov}>{city}</option>}
+                  {cities.map((c) => (
+                    <option key={c.id} value={c.id} data-gov={c.name}>
+                      {c.name}
                     </option>
                   ))}
                 </optgroup>
               </select>
             </div>
           </div>
+          {places.isError && (
+            <button
+              type="button"
+              className="btn btn--secondary btn--sm"
+              onClick={() => void places.refetch()}
+            >
+              إعادة تحميل قائمة المدن
+            </button>
+          )}
+          {result.data?.source && result.data.source !== 'certified' && (
+            <p>المواقيت محسوبة بالطريقة المصرية. راجع جدول هيئة المساحة الرسمي للمطابقة.</p>
+          )}
+          {result.data?.source === 'certified' && tomorrowFajrIsEstimated && (
+            <p>موعد فجر الغد محسوب بالطريقة المصرية.</p>
+          )}
           <div className="prayer-grid" id="prayerGrid" aria-live="polite" hidden={result.isError}>
             {result.isPending ? (
               <>

@@ -47,30 +47,6 @@
     "more": false,
     "url": "/books"
   },
-  "bahlyLectures": {
-    "path": "features/lectures/BahlyList",
-    "title": "محاضرات عبد الرحمن الباهلي | مكتبة المسلم",
-    "description": "محاضرات عبد الرحمن الباهلي المرئية.",
-    "active": "/lectures",
-    "more": false,
-    "url": "/lectures/bahly"
-  },
-  "ElghalizLectures": {
-    "path": "features/lectures/ElghalizList",
-    "title": "محاضرات محمد الغليظ | مكتبة المسلم",
-    "description": "محاضرات محمد الغليظ المرئية.",
-    "active": "/lectures",
-    "more": false,
-    "url": "/lectures/elghaliz"
-  },
-  "AmmerLecctures": {
-    "path": "features/lectures/AmmerList",
-    "title": "محاضرات أحمد عامر | مكتبة المسلم",
-    "description": "محاضرات أحمد عامر المرئية.",
-    "active": "/lectures",
-    "more": false,
-    "url": "/lectures/ammer"
-  },
   "playLectures": {
     "path": "features/lectures/Watch",
     "title": "مشاهدة المحاضرة | مكتبة المسلم",
@@ -126,6 +102,14 @@
     "active": "/adhkar",
     "more": false,
     "url": "/adhkar"
+  },
+  "duas": {
+    "path": "features/duas/Duas",
+    "title": "الأدعية | مكتبة المسلم",
+    "description": "اقرأ الأدعية بمراجعها وابحث فيها واحفظ المفضلة.",
+    "active": "/duas",
+    "more": true,
+    "url": "/duas"
   },
   "prayerTiming": {
     "path": "features/prayer/PrayerTimes",

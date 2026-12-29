@@ -1,0 +1,69 @@
+.duas-toolbar,
+.duas-list {
+  display: grid;
+  gap: var(--s-3);
+}
+.duas-views,
+.dua-actions,
+.dua-dialog-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+.duas-toolbar {
+  grid-template-columns: minmax(0, 1fr);
+}
+.duas-count,
+.dua-reference {
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+.duas-count {
+  margin-block: var(--s-4) var(--s-2);
+}
+.dua-card {
+  display: grid;
+  gap: var(--s-3);
+  min-inline-size: 0;
+  padding: clamp(0.9rem, 3vw, 1.5rem);
+}
+.dua-text {
+  color: var(--ink);
+  font-size: var(--fs-lg);
+  line-height: 2.2;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.dua-actions .btn {
+  padding-inline: 0.75rem;
+  white-space: normal;
+}
+.dua-actions .btn[aria-pressed='true'] {
+  background: var(--emerald-50);
+  color: var(--emerald-800);
+}
+.dua-skeleton-short {
+  inline-size: 64%;
+}
+.duas-more {
+  margin-block-start: var(--s-4);
+}
+.dua-dialog {
+  inline-size: min(calc(100% - 1.5rem), 40rem);
+  max-block-size: calc(100dvh - 2rem);
+  margin: auto;
+  padding: clamp(1rem, 4vw, 2rem);
+  color: var(--ink);
+}
+.dua-dialog::backdrop {
+  background: rgb(0 24 17 / 0.56);
+}
+.dua-dialog-head {
+  justify-content: space-between;
+  margin-block-end: var(--s-3);
+}
+.dua-dialog .dua-text {
+  font-size: var(--fs-xl);
+}

@@ -7,6 +7,7 @@ const [previous = 'http://127.0.0.1:8100', candidate = 'http://127.0.0.1:8101', 
 mkdirSync(output, { recursive: true })
 const mocks = {
   '/athkar/': 'athkar',
+  'quran.yousefheiba.com/api/azkar': 'azkar-api',
   '/government/': 'government',
   '/timingsByCity': 'timings',
   '/ayah/': 'verse',
@@ -65,7 +66,7 @@ async function capture(base, path, width) {
 try {
   for (const [legacy, route] of Object.entries(routes)) {
     const query =
-      legacy === 'moshaf_and_Tafsier' ? '?id=1' : legacy === 'playLectures' ? '?id=1&name=bahly' : ''
+      legacy === 'moshaf_and_Tafsier' ? '?id=1' : ''
     for (const width of [390, 1440]) {
       const name = legacy + '-' + width
       const [old, next] = await Promise.all([

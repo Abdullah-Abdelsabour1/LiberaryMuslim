@@ -1,46 +1,47 @@
 import { PageHead } from '@/shared/PageHead'
-import { z } from 'zod'
-import { useResource } from '@/shared/api'
 import { useState, useRef } from 'react'
-import { library } from '@/shared/api'
+import { useAdhkar } from '@/shared/worshipContent'
 import { copy, share, fmt, variable } from '@/shared/ui'
 import { tafqit } from './tafqit.js'
-const tabs = [
-  { id: 'MorninngThkr', name: 'أذكار الصباح', icon: 'fa-solid fa-sun' },
-  { id: 'AfterNoonThkr', name: 'أذكار المساء', icon: 'fa-solid fa-moon' },
-  { id: 'sleepingThkr', name: 'أذكار النوم', icon: 'fa-solid fa-bed' },
-  { id: 'prayingThkr', name: 'أذكار الصلاة', icon: 'fa-solid fa-mosque' },
-]
-const keys = ['morningAdkar', 'AfterNoonAdkar', 'sleepingAdkar', 'prayingAdkar'] as const
-const section = z.array(z.object({ content: z.string(), count: z.union([z.string(), z.number()]) }))
-const schema = z.object({
-  morningAdkar: section,
-  AfterNoonAdkar: section,
-  sleepingAdkar: section,
-  prayingAdkar: section,
-})
+const dailyTabs = [
+  { key: 'morning_azkar', id: 'MorninngThkr', name: 'أذكار الصباح', icon: 'fa-solid fa-sun' },
+  { key: 'evening_azkar', id: 'AfterNoonThkr', name: 'أذكار المساء', icon: 'fa-solid fa-moon' },
+  { key: 'sleep_azkar', id: 'sleepingThkr', name: 'أذكار النوم', icon: 'fa-solid fa-bed' },
+  { key: 'prayer_later_azkar', id: 'prayingThkr', name: 'أذكار الصلاة', icon: 'fa-solid fa-mosque' },
+] as const
+const additionalTabs = [
+  { key: 'adhan_azkar', id: 'adhanThkr', name: 'أذكار الأذان', icon: 'fa-solid fa-volume-high' },
+  { key: 'wudu_azkar', id: 'wuduThkr', name: 'أذكار الوضوء', icon: 'fa-solid fa-droplet' },
+  { key: 'mosque_azkar', id: 'mosqueThkr', name: 'أذكار المسجد', icon: 'fa-solid fa-mosque' },
+  { key: 'food_azkar', id: 'foodThkr', name: 'أذكار الطعام والشراب', icon: 'fa-solid fa-utensils' },
+] as const
+type Category = (typeof dailyTabs | typeof additionalTabs)[number]
+
 export default function Adhkar() {
-  const result = useResource(library + '/athkar/', schema),
+  const result = useAdhkar(),
     data = result.data
-  const [tab, setTab] = useState(0),
+  const [tab, setTab] = useState<Category['key']>(dailyTabs[0].key),
     [counts, setCounts] = useState<Record<number, number>>({})
   const refs = useRef<(HTMLButtonElement | null)[]>([])
+  const tabs = [...dailyTabs, ...additionalTabs.filter(({ key }) => data?.[key]?.length)]
+  const active = tabs.find(({ key }) => key === tab) ?? dailyTabs[0]
   function choose(i: number) {
-    if (data) {
-      setTab(i)
+    const next = tabs[i].key
+    if (data && next !== active.key) {
+      setTab(next)
       setCounts({})
     }
   }
-  const list = data?.[keys[tab]] ?? []
-  const remaining = (i: number) => (parseInt(String(list[i].count), 10) || 1) - (counts[i] ?? 0)
-  const done = list.filter((_, i) => !remaining(i)).length,
-    pct = list.length ? Math.round((done / list.length) * 100) : 0
+  const list = data?.[active.key] ?? []
+  const remaining = (i: number) => Math.max(0, list[i].count - (counts[i] ?? 0))
+  const done = list.filter((_, i) => !remaining(i)).length
+  const pct = list.length ? Math.round((done / list.length) * 100) : 0
   return (
     <main id="main">
       <PageHead
         label="الأذكار"
         title="أذكار المسلم"
-        description="اختر الوقت المناسب، واضغط على العدّاد لتتبع عدد مرات الذكر."
+        description="اختر التصنيف المناسب، واضغط على العدّاد لتتبع عدد مرات الذكر."
       />
       <section className="section section--tight container container--narrow athkar">
         <div className="tabs adkar-tabs" role="tablist" aria-label="تصنيفات الأذكار">
@@ -55,16 +56,16 @@ export default function Adhkar() {
               }}
               id={t.id}
               data-name={t.name}
-              aria-selected={i === tab}
+              aria-selected={t.key === active.key}
               aria-controls="adkarPanel"
-              tabIndex={i === tab ? 0 : -1}
+              tabIndex={t.key === active.key ? 0 : -1}
               onClick={() => choose(i)}
               onKeyDown={(e) => {
                 const target: Record<string, number> = {
-                  ArrowLeft: (i + 1) % 4,
-                  ArrowRight: (i + 3) % 4,
+                  ArrowLeft: (i + 1) % tabs.length,
+                  ArrowRight: (i + tabs.length - 1) % tabs.length,
                   Home: 0,
-                  End: 3,
+                  End: tabs.length - 1,
                 }
                 if (target[e.key] != null) {
                   e.preventDefault()
@@ -76,14 +77,14 @@ export default function Adhkar() {
               <i className={t.icon} aria-hidden="true" />
               <span>{t.name}</span>
               <span className="tab__count" data-count-for={t.id}>
-                {data && fmt(data[keys[i]].length)}
+                {data && fmt(data[t.key]?.length ?? 0)}
               </span>
             </button>
           ))}
         </div>
-        <div id="adkarPanel" role="tabpanel" aria-labelledby={tabs[tab].id}>
+        <div id="adkarPanel" role="tabpanel" aria-labelledby={active.id}>
           <div className="adkar-panel__head">
-            <h2 id="heading">{tabs[tab].name}</h2>
+            <h2 id="heading">{active.name}</h2>
             <div className="adkar-progress">
               <div
                 className="progress progress--gold"
@@ -136,11 +137,11 @@ export default function Adhkar() {
                   <article
                     className={'thkr-card card' + (!left ? ' is-done' : '')}
                     data-remaining={left}
-                    key={tab + '-' + i}
+                    key={active.key + '-' + i}
                   >
                     <div className="content">
                       <p className="thkr" id={'thkr-' + i}>
-                        {x.content}
+                        {x.text}
                       </p>
                     </div>
                     <div className="thkr-card__foot">
@@ -163,7 +164,7 @@ export default function Adhkar() {
                       <button
                         type="button"
                         className="icon-btn"
-                        onClick={() => void copy(x.content.trim())}
+                        onClick={() => void copy(x.text.trim())}
                         aria-label="نسخ الذكر"
                         title="نسخ"
                       >
@@ -172,7 +173,7 @@ export default function Adhkar() {
                       <button
                         type="button"
                         className="icon-btn"
-                        onClick={() => share(x.content.trim())}
+                        onClick={() => share(x.text.trim())}
                         aria-label="مشاركة الذكر"
                         title="مشاركة"
                       >

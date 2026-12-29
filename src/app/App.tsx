@@ -73,11 +73,6 @@ function LegacyRedirect({ to }: { to: string }) {
 
 const modules = import.meta.glob<{ default: ComponentType }>('../features/**/*.tsx')
 const lectureHandle = routes.All_lectures
-const lectureArchiveSearch: Record<string, string> = {
-  '/lectures/bahly': 'عبد الرحمن الباهلي',
-  '/lectures/elghaliz': 'محمد الغليظ',
-  '/lectures/ammer': 'أحمد عامر',
-}
 function lectureLanding({ request, params }: LoaderFunctionArgs) {
   const query = new URL(request.url).searchParams
   if (params.category) query.set('category', params.category)
@@ -113,25 +108,20 @@ const lectureRoutes: RouteObject[] = [
   })),
 ].map((route) => ({ handle: lectureHandle, ...route }))
 const children: RouteObject[] = Object.entries(routes).flatMap(([legacy, route]): RouteObject[] => [
-  lectureArchiveSearch[route.url]
-    ? {
-        path: route.url,
-        loader: () => redirect(`/lectures?${new URLSearchParams({ q: lectureArchiveSearch[route.url] })}`),
+  {
+    path: route.url,
+    handle: route,
+    lazy: async () => {
+      const { default: Page } = await modules['../' + route.path + '.tsx']()
+      if (legacy !== 'moshaf_and_Tafsier') return { Component: Page }
+      // Changing the surah resets transient verse/modal state, as the original navigation did.
+      function ReaderRoute() {
+        const { search } = useLocation()
+        return <Page key={new URLSearchParams(search).get('id')} />
       }
-    : {
-        path: route.url,
-        handle: route,
-        lazy: async () => {
-          const { default: Page } = await modules['../' + route.path + '.tsx']()
-          if (legacy !== 'moshaf_and_Tafsier') return { Component: Page }
-          // Changing the surah resets transient verse/modal state, as the original navigation did.
-          function ReaderRoute() {
-            const { search } = useLocation()
-            return <Page key={new URLSearchParams(search).get('id')} />
-          }
-          return { Component: ReaderRoute }
-        },
-      },
+      return { Component: ReaderRoute }
+    },
+  },
   {
     path: '/' + legacy + '.html',
     handle: route,
@@ -147,6 +137,16 @@ const router = createBrowserRouter([
     children: [
       ...children,
       ...lectureRoutes,
+      {
+        path: '/books/:id',
+        handle: routes.books,
+        lazy: async () => ({ Component: (await import('../features/books/BookDetails')).default }),
+      },
+      {
+        path: '/books/:id/read',
+        handle: routes.books,
+        lazy: async () => ({ Component: (await import('../features/books/BookDetails')).BookReaderRoute }),
+      },
       {
         path: '/hadith/explore',
         handle: routes.hadith,

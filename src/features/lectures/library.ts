@@ -1,81 +1,29 @@
 import { useSyncExternalStore } from 'react'
-import { z } from 'zod'
-import { lectureId } from './model'
-
-const key = 'lecture-library-v1'
-const id = z.string().regex(lectureId)
-const time = z.number().nonnegative()
-const dates = z.record(id, time)
-const progressEntry = z.object({
-  at: time,
-  seconds: time,
-  duration: time.nullable(),
-  complete: z.boolean(),
-  seriesId: z.string().optional(),
-})
-const noteEntry = z.object({
-  id: z.string(),
-  lecture: id,
-  text: z.string().max(5000),
-  seconds: time.nullable(),
-  at: time,
-})
-const schema = z.object({
-  version: z.literal(1),
-  favorites: dates,
-  later: dates,
-  progress: z.record(id, progressEntry),
-  notes: z.array(noteEntry),
-})
-type Library = z.infer<typeof schema>
-export type Note = z.infer<typeof noteEntry>
-const empty: Library = { version: 1, favorites: {}, later: {}, progress: {}, notes: [] }
-const listeners = new Set<() => void>()
-let snapshot = { library: empty, error: '' }
-let currentRaw: string | null | undefined
-
-function get() {
-  try {
-    const raw = localStorage.getItem(key)
-    if (raw !== currentRaw) {
-      currentRaw = raw
-      const result = schema.safeParse(raw ? JSON.parse(raw) : empty)
-      snapshot = result.success
-        ? { library: result.data, error: '' }
-        : { library: empty, error: 'تعذّر قراءة البيانات المحلية السابقة.' }
-    }
-  } catch {
-    if (!snapshot.error) snapshot = { library: empty, error: 'تعذّر قراءة التخزين المحلي.' }
-  }
-  return snapshot
+type Progress = { at: number; seconds: number; duration: number | null; complete: boolean }
+export type Note = { id: string; lecture: string; text: string; seconds: number | null; at: number }
+type Library = {
+  favorites: Record<string, number>
+  later: Record<string, number>
+  progress: Record<string, Progress>
+  notes: Note[]
 }
+const empty: Library = { favorites: {}, later: {}, progress: {}, notes: [] }
+const listeners = new Set<() => void>()
+let library = empty
 
 function subscribe(listener: () => void) {
   listeners.add(listener)
-  const onStorage = (event: StorageEvent) => {
-    if (event.key === key || event.key === null) listener()
-  }
-  window.addEventListener('storage', onStorage)
   return () => {
     listeners.delete(listener)
-    window.removeEventListener('storage', onStorage)
   }
 }
 
-export const useLectureLibrary = () => useSyncExternalStore(subscribe, get)
+export const useLectureLibrary = () => useSyncExternalStore(subscribe, () => library)
 
-function update(fn: (library: Library) => Library) {
-  const library = fn(get().library)
-  try {
-    const raw = JSON.stringify(library)
-    localStorage.setItem(key, raw)
-    currentRaw = raw
-    snapshot = { library, error: '' }
-  } catch {
-    snapshot = { ...snapshot, error: 'تعذّر حفظ البيانات. قد تكون مساحة التخزين المحلي ممتلئة.' }
-  }
+function update(fn: (state: Library) => Library) {
+  library = fn(library)
   listeners.forEach((listener) => listener())
-  return !snapshot.error
+  return true
 }
 
 export function toggleSaved(group: 'favorites' | 'later', media: string) {
@@ -119,7 +67,4 @@ export function saveNote(note: Note) {
 }
 export function deleteNote(id: string) {
   update((state) => ({ ...state, notes: state.notes.filter((note) => note.id !== id) }))
-}
-export function clearLibrary() {
-  update(() => empty)
 }

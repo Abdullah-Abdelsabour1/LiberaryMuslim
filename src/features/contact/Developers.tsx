@@ -1,54 +1,44 @@
+import { Link } from 'react-router'
 import { PageHead } from '@/shared/PageHead'
+import { DeveloperCard } from './DeveloperCard'
+import { developers } from './developersData'
+import './developers.css'
+
 export default function Developers() {
   return (
-    <main id="main">
-      <PageHead label="نبذة عن المطورين" title="نبذة عن المطورين" />
-      <section className="section container">
-        <article className="dev-card card">
-          <div className="dev-card__cover" aria-hidden="true"></div>
-          <div className="dev-card__avatar">
-            <img
-              src="/images/developerName .PNG"
-              alt="صورة المطور عبدالله عبدالصبور علي"
-              width="1080"
-              height="1080"
-            />
-          </div>
-          <div className="dev-card__body">
-            <h2 className="dev-card__name">عبدالله عبدالصبور علي</h2>
-            <p className="dev-card__role">Full stack developer</p>
-            <div className="dev-card__social">
-              <a
-                className="icon-btn"
-                href="https://www.facebook.com/profile.php?id=100014188038801&mibextid=ZbWKwL"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="فيسبوك"
-              >
-                <i className="fa-brands fa-facebook" aria-hidden="true"></i>
-              </a>
-              <a
-                className="icon-btn"
-                href="https://wa.me/201129207984"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="واتساب"
-              >
-                <i className="fa-brands fa-whatsapp" aria-hidden="true"></i>
-              </a>
-              <a
-                className="icon-btn"
-                href="https://www.linkedin.com/in/abdullahabdelsaboor/"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="لينكدإن"
-              >
-                <i className="fa-brands fa-linkedin" aria-hidden="true"></i>
-              </a>
+    <main id="main" className="developers-page">
+      <div className="container developers-shell">
+        <PageHead
+          label="المطورون"
+          title="تعرّف على المطورين"
+          description="تطوير مكتبة المسلم يسهّل الوصول إلى محتواها وخدماتها."
+          actions={
+            <div className="developers-hero-art" aria-hidden="true">
+              <span>
+                <i className="fa-solid fa-code" />
+              </span>
             </div>
+          }
+        />
+
+        <section className="developers-grid" aria-label="المطورون">
+          {developers.length ? (
+            developers.map((developer) => <DeveloperCard key={developer.id} developer={developer} />)
+          ) : (
+            <p className="developers-empty card">بيانات المطورين غير متاحة حاليًا.</p>
+          )}
+        </section>
+
+        <footer className="developers-contact">
+          <div>
+            <h2>شاركنا ملاحظاتك</h2>
+            <p>نرحّب باقتراحاتك لتطوير مكتبة المسلم.</p>
           </div>
-        </article>
-      </section>
+          <Link className="btn" to="/contact">
+            تواصل معنا <i className="fa-solid fa-arrow-left" aria-hidden="true" />
+          </Link>
+        </footer>
+      </div>
     </main>
   )
 }

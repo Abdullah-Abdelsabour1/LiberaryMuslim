@@ -1,11 +1,12 @@
-import { z } from 'zod'
-import { useResource } from '@/shared/api'
+import { quran, useResource } from '@/shared/api'
 import { useState, useEffect, useCallback, useRef, Fragment } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { library, quran } from '@/shared/api'
 import { read, save, useInitial, useClient } from '@/shared/storage'
 import { fmt, variable, useModal } from '@/shared/ui'
 import { chapter, type Chapter } from './schema'
+import { tafsirEditions, type TafsirEdition } from './interpretationConfig'
+import type { InterpretationAddress } from './interpretationApi'
+import { useInterpretation } from './useInterpretation'
 function normAr(s: string) {
   return s
     .normalize('NFKD')
@@ -70,21 +71,41 @@ function Verses({
     </>
   )
 }
-const commentaries = z.array(z.object({ text: z.string() }))
-function Tafsir({ edition, number }: { edition: string; number: number }) {
-  const result = useResource(library + '/' + edition + '/', commentaries, true, Infinity)
-  const text = result.data?.[number - 1]?.text
+function Tafsir({ address, prefetchNext }: { address: InterpretationAddress; prefetchNext: boolean }) {
+  const { query, offlineCopy } = useInterpretation(address, prefetchNext)
+  const retry = (
+    <button
+      type="button"
+      className="btn btn--secondary btn--sm"
+      disabled={query.isFetching}
+      onClick={() => void query.refetch()}
+    >
+      {query.isFetching ? 'جارٍ التحميل…' : 'إعادة المحاولة'}
+    </button>
+  )
   return (
-    <div className={'content' + (!result.isPending && text == null ? ' is-error' : '')} aria-live="polite">
-      {result.isPending ? (
+    <div className={'content' + (query.isError && !query.data ? ' is-error' : '')} aria-live="polite">
+      {query.isPending ? (
         <>
-          <span className="skeleton skeleton--line" />
-          <span className="skeleton skeleton--line" />
-          <span className="skeleton skeleton--line" style={{ width: '70%' }} />
+          <span className="sr-only">جارٍ تحميل التفسير…</span>
+          <span className="skeleton skeleton--line" aria-hidden="true" />
+          <span className="skeleton skeleton--line" aria-hidden="true" />
+          <span className="skeleton skeleton--line" style={{ width: '70%' }} aria-hidden="true" />
+        </>
+      ) : query.data ? (
+        <>
+          {offlineCopy && <p>تُعرض نسخة التفسير المحفوظة على هذا الجهاز. {retry}</p>}
+          {query.data}
         </>
       ) : (
-        (text?.replace(/<\/?[^>]+(>|$)|\\/g, '') ??
-        'تعذّر تحميل التفسير. تحقق من اتصالك بالإنترنت ثم اختر الآية مرة أخرى.')
+        <>
+          <p>
+            {query.isError
+              ? 'تعذّر تحميل التفسير. تحقق من اتصالك بالإنترنت.'
+              : 'لا يتوفر نص لهذا التفسير لهذه الآية.'}
+          </p>
+          {retry}
+        </>
       )}
     </div>
   )
@@ -102,9 +123,10 @@ export default function Reader() {
     setScale(next)
     save('reader-font-scale', next)
   }
-  const [edition, setEdition] = useState('Ibnkather'),
+  const [edition, setEdition] = useState<TafsirEdition>('Ibnkather'),
     [open, setOpen] = useState(false),
-    [selected, setSelected] = useState<Ayah>()
+    [selected, setSelected] = useState<Ayah>(),
+    [prefetchNext, setPrefetchNext] = useState(false)
   const modal = useRef<HTMLElement>(null),
     close = useCallback(() => setOpen(false), [])
   useModal(open, modal, close)
@@ -197,6 +219,9 @@ export default function Reader() {
                 book={book}
                 active={selected?.number}
                 select={(a) => {
+                  setPrefetchNext(
+                    selected?.numberInSurah === a.numberInSurah - 1 && a.numberInSurah < book.numberOfAyahs,
+                  )
                   setSelected(a)
                   setOpen(true)
                 }}
@@ -276,16 +301,30 @@ export default function Reader() {
               className="select"
               id="tafserSelect"
               value={edition}
-              onChange={(e) => setEdition(e.target.value)}
+              onChange={(e) => {
+                setEdition(e.target.value as TafsirEdition)
+                setPrefetchNext(false)
+              }}
             >
-              <option value="sa3dy">تفسير السعدي</option>
-              <option value="qortby">تفسير القرطبي</option>
-              <option value="waseet">تفسير الوسيط</option>
-              <option value="Ibnkather">تفسير ابن كثير</option>
+              {Object.entries(tafsirEditions).map(([value, tafsir]) => (
+                <option key={value} value={value}>
+                  {tafsir.label}
+                </option>
+              ))}
             </select>
           </div>
           <div className="currrent_aya">{selected?.text}</div>
-          {open && selected && <Tafsir edition={edition} number={selected.number} />}
+          {open && selected && book && (
+            <Tafsir
+              address={{
+                surah: book.number,
+                ayah: selected.numberInSurah,
+                ordinal: selected.number,
+                edition,
+              }}
+              prefetchNext={prefetchNext}
+            />
+          )}
         </div>
       </section>
     </main>

@@ -5,3 +5,5 @@ test-results/
 public/icons/
 /public/lecture-data/
 /public/.lecture-data-*/
+.env.local
+.env.*.local

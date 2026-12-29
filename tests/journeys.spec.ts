@@ -4,15 +4,16 @@ import routes from '../src/app/routes.json' with { type: 'json' }
 import chapter from './fixtures/1.json' with { type: 'json' }
 import verse from './fixtures/verse.json' with { type: 'json' }
 import reader from './fixtures/reader.json' with { type: 'json' }
+import timingFixture from './fixtures/timings.json' with { type: 'json' }
+import { order as prayers } from '../src/features/prayer/clock'
 const mocks: Record<string, string> = {
-  '/athkar/': 'athkar',
-  '/government/': 'government',
-  '/timingsByCity': 'timings',
+  'quran.yousefheiba.com/api/azkar': 'azkar-api',
   '/ayah/': 'verse',
   '/surah/1': '1',
   '/surah': 'surah',
   '/Ibnkather/': 'Ibnkather',
   '/NameOfAllah/': 'NameOfAllah',
+  '/NameOfAllah@': 'NameOfAllah',
   '/reciters?': 'reader',
   '/suwar': 'suwar',
 }
@@ -28,15 +29,65 @@ test.beforeEach(async ({ page }) => {
       headers: { 'access-control-allow-origin': '*' },
     })
   })
-  await page.route('https://i.ytimg.com/**', (route) => route.fulfill({
-    contentType: 'image/gif',
-    body: Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64'),
-  }))
+  await page.route('https://mihrab-api.elghamri.se/v1/**', (route) => {
+    const places = [
+      { id: 'egypt:6', name: 'أسيوط', lat: 27.18, lon: 31.18, tz: 'Africa/Cairo' },
+      { id: 'egypt:1', name: 'القاهرة', lat: 30.04, lon: 31.24, tz: 'Africa/Cairo' },
+    ]
+    const url = new URL(route.request().url())
+    const day = (date: string | null) => ({
+      date,
+      status: 'certified',
+      clock: { zone: 'Africa/Cairo' },
+      times: Object.fromEntries(
+        prayers.map((key) => {
+          const printed = timingFixture.data.timings[key]
+          return [key.toLowerCase(), { printed, instant: date + 'T' + printed + ':00+02:00' }]
+        }),
+      ),
+    })
+    return route.fulfill({
+      json: url.pathname.endsWith('/places')
+        ? places
+        : {
+            place: places.find((place) => place.id === url.searchParams.get('place')),
+            days: [day(url.searchParams.get('from')), day(url.searchParams.get('to'))],
+          },
+      headers: { 'access-control-allow-origin': '*' },
+    })
+  })
+  await page.route('https://api.quranpedia.net/v2/ayahs/**', (route) =>
+    route.fulfill({
+      json: { data: { key: '1:1', tafsirs: [{ id: 136, language: 'ar', text: 'اختبار عرض التفسير' }] } },
+      headers: { 'access-control-allow-origin': '*' },
+    }),
+  )
+  await page.route('**/api/youtube?**', (route) =>
+    route.fulfill({ json: { items: [], nextPageToken: null } }),
+  )
+  await page.route('**/api/books?**', (route) => route.fulfill({ json: { items: [], pages: 0 } }))
+  await page.route('https://ummahapi.com/api/duas', (route) =>
+    route.fulfill({
+      json: { success: true, data: { duas: [] } },
+      headers: { 'access-control-allow-origin': '*' },
+    }),
+  )
+  await page.route('https://i.ytimg.com/**', (route) =>
+    route.fulfill({
+      contentType: 'image/gif',
+      body: Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64'),
+    }),
+  )
+  await page.route('https://bayanquran.com/img/**', (route) =>
+    route.fulfill({
+      contentType: 'image/gif',
+      body: Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64'),
+    }),
+  )
 })
 for (const [file, config] of Object.entries(routes)) {
   test('direct SPA route and legacy alias ' + file, async ({ page }) => {
-    const archived = ['/lectures/bahly', '/lectures/elghaliz', '/lectures/ammer'].includes(config.url)
-    const title = archived ? routes.All_lectures.title : config.title
+    const title = config.title
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(e.message))
     page.on('console', (m) => {
@@ -49,7 +100,7 @@ for (const [file, config] of Object.entries(routes)) {
     await page.reload()
     await expect(page).toHaveTitle(title)
     await page.goto('/' + file + '.html')
-    await expect(page).toHaveURL(archived ? /\/lectures\?q=/ : config.url === '/' ? /\/$/ : new RegExp(config.url + '$'))
+    await expect(page).toHaveURL(config.url === '/' ? /\/$/ : new RegExp(config.url + '$'))
     await expect(page).toHaveTitle(title)
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
     await expect(page.getByRole('main')).toBeVisible()
@@ -61,10 +112,40 @@ for (const [file, config] of Object.entries(routes)) {
   })
 }
 test('menu keyboard, mobile layout, history and search', async ({ page }) => {
+  await page.route('**/api/books?**', (route) => {
+    const query = new URL(route.request().url()).searchParams.get('q')
+    const items = query
+      ? []
+      : Array.from({ length: 12 }, (_, i) => ({
+          id: String(i + 1),
+          title: 'كتاب ' + (i + 1),
+          author: '',
+          description: '',
+          image: null,
+          files: [],
+        }))
+    return route.fulfill({ json: { items, pages: query ? 0 : 2 } })
+  })
   await page.setViewportSize({ width: 320, height: 800 })
   await page.goto('/')
-  await page.getByRole('button', { name: 'فتح قائمة الموقع' }).click()
+  const headerToggle = page.getByRole('button', { name: 'فتح قائمة الموقع', includeHidden: true })
+  const bottomNav = page.locator('.bottom-nav')
+  await expect(headerToggle).toBeHidden()
+  await expect(bottomNav).toBeVisible()
+  await page.setViewportSize({ width: 767, height: 800 })
+  await expect(headerToggle).toBeHidden()
+  await expect(bottomNav).toBeVisible()
+  await page.setViewportSize({ width: 768, height: 800 })
+  await expect(headerToggle).toBeVisible()
+  await expect(bottomNav).toBeHidden()
+  await page.setViewportSize({ width: 320, height: 800 })
+  const more = bottomNav.getByRole('button', { name: 'المزيد' })
+  await more.press('Enter')
   const menu = page.getByRole('dialog')
+  await expect(menu.getByRole('link', { name: 'الأدعية' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(more).toBeFocused()
+  await more.click()
   await menu.getByRole('searchbox').fill('الكتب')
   await menu.getByRole('link', { name: 'الكتب' }).click()
   await expect(page).toHaveURL(/\/books$/)
@@ -119,7 +200,7 @@ test('reading, tafsir keyboard and font storage', async ({ page }) => {
   await expect(first).toHaveText(chapter.data.ayahs[0].text)
   await first.press('Enter')
   await expect(page.getByRole('dialog')).toContainText(chapter.data.ayahs[0].text)
-  await expect(page.locator('#tafser .content')).not.toBeEmpty()
+  await expect(page.locator('#tafser .content')).toContainText('اختبار عرض التفسير')
   await page.keyboard.press('Escape')
   await expect(first).toBeFocused()
   await page.getByRole('button', { name: 'تكبير الخط' }).click()
@@ -141,21 +222,54 @@ test('daily cache, progress and quiz', async ({ page }) => {
   await expect(page.locator('.dq-opt').first()).toBeDisabled()
 })
 test('RTL tabs and counter', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 })
   await page.goto('/adhkar')
+  const tablist = page.getByRole('tablist', { name: 'تصنيفات الأذكار' })
+  const tabs = tablist.getByRole('tab')
+  await expect(tabs).toHaveCount(8)
+  await expect(tablist).toHaveCSS('scrollbar-width', 'none')
+  expect(await tablist.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  await tablist.hover()
+  await page.mouse.wheel(-320, 0)
+  await expect.poll(() => tablist.evaluate((element) => Math.abs(element.scrollLeft))).toBeGreaterThan(0)
+  const texts = page.locator('.thkr')
+  await expect(texts).toHaveText(['أصبحنا وأصبح الملك لله', 'الحمد لله الذي أحيانا'])
+  await page.locator('.counter').last().click()
+  await expect(page.locator('.counter').last()).toBeDisabled()
   const counter = page.locator('.counter').first()
   await counter.click()
   await expect(counter).toBeDisabled()
-  await page.getByRole('tab').first().press('ArrowLeft')
-  await expect(page.getByRole('tab').nth(1)).toHaveAttribute('aria-selected', 'true')
+  await tabs.first().press('ArrowLeft')
+  await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true')
   await expect(counter).toBeEnabled()
+  await expect(page.locator('.thkr').first()).toHaveText('أمسينا وأمسى الملك لله')
+  await page.getByRole('tab', { name: 'أذكار النوم' }).click()
+  await expect(page.locator('.thkr').first()).toHaveText('باسمك اللهم أموت وأحيا')
+  await page.getByRole('tab', { name: 'أذكار الصلاة' }).click()
+  await expect(page.locator('.thkr').first()).toHaveText('أستغفر الله')
+  await expect(counter).toHaveText('٣')
+  await counter.click()
+  await expect(counter).toHaveText('٢')
+  for (const [name, text] of [
+    ['أذكار الأذان', 'لا حول ولا قوة إلا بالله'],
+    ['أذكار الوضوء', 'بسم الله'],
+    ['أذكار المسجد', 'اللهم افتح لي أبواب رحمتك'],
+    ['أذكار الطعام والشراب', 'الحمد لله الذي أطعمنا وسقانا'],
+  ]) {
+    await tablist.getByRole('tab', { name }).click()
+    await expect(texts).toHaveText(text)
+  }
+  await tabs.last().press('ArrowLeft')
+  await expect(tabs.first()).toBeFocused()
+  await expect(texts).toHaveCount(2)
 })
 test('prayer choice and countdown', async ({ page }) => {
   await page.goto('/prayer-times')
   await expect(page.locator('.prayer-box')).toHaveCount(6)
-  await page.getByLabel('اختر المحافظة').selectOption({ index: 1 })
-  const choice = await page.getByLabel('اختر المحافظة').inputValue()
+  await page.getByLabel('اختر المدينة').selectOption('egypt:1')
   await page.reload()
-  await expect(page.getByLabel('اختر المحافظة')).toHaveValue(choice)
+  await expect(page.getByLabel('اختر المدينة')).toHaveValue('egypt:1')
   await expect(page.getByRole('timer')).not.toHaveText('--:--:--')
 })
 test('audio URLs, controls and single narration', async ({ page }) => {
@@ -165,25 +279,162 @@ test('audio URLs, controls and single narration', async ({ page }) => {
     }
   })
   await page.goto('/quran/listen')
-  await page.getByLabel('القارئ', { exact: true }).selectOption('1')
-  await page.getByLabel('السورة', { exact: true }).selectOption({ index: 1 })
+  await page.getByRole('button', { name: 'اختيار قارئ' }).click()
+  await page.getByRole('searchbox', { name: 'ابحث باسم القارئ' }).fill('ابراهيم')
+  await page.getByRole('button', { name: 'إبراهيم الأخضر' }).click()
+  await expect(page.getByRole('region', { name: 'الرواية', exact: true })).toContainText(
+    reader.reciters[0].moshaf[0].name,
+  )
+  await expect(page.getByRole('radio')).toHaveCount(0)
+  await page.getByRole('searchbox', { name: 'ابحث باسم السورة أو رقمها' }).fill('الفاتحة')
+  await page.getByRole('button', { name: 'تشغيل سورة الفاتحة' }).click()
   await expect(page.locator('audio')).toHaveAttribute('src', reader.reciters[0].moshaf[0].server + '001.mp3')
   await page.getByRole('button', { name: 'السورة التالية' }).click()
   await expect(page.locator('audio')).toHaveAttribute('src', /002.mp3$/)
   await page.getByRole('button', { name: /سرعة التشغيل/ }).click()
   await expect(page.getByRole('button', { name: /سرعة التشغيل/ })).toHaveText('1.25×')
 })
-test('lecture URL and archive', async ({ page }) => {
-  await page.goto('/lectures/bahly')
-  await expect(page.getByRole('searchbox')).toHaveValue('عبد الرحمن الباهلي')
-  await page.locator('main article').first().getByRole('link').click()
-  await expect(page).toHaveURL(/watch\/youtube-HEwVYisRRrk$/)
-  await expect(page.locator('iframe')).toHaveCount(0)
-  await page.goto('/playLectures.html?id=2&name=bahly')
-  await expect(page.getByRole('link', { name: 'فتح عند المصدر' })).toHaveAttribute('href', /watch\?v=oIj9FA9P_k0/)
+test('audio uses the shared banner and uniform reciter cards', async ({ page }) => {
+  await page.route('**/reciters?language=ar', (route) =>
+    route.fulfill({
+      json: {
+        reciters: [
+          { id: 102, name: 'ماهر المعيقلي' },
+          { id: 118, name: 'محمود خليل الحصري' },
+          { id: 99999, name: 'قارئ باسم طويل لاختبار ثبات أبعاد البطاقة' },
+        ],
+      },
+      headers: { 'access-control-allow-origin': '*' },
+    }),
+  )
+  await page.goto('/quran/listen')
+  await expect(page.locator('main > .page-head')).toBeVisible()
+  await page.getByRole('button', { name: 'اختيار قارئ' }).click()
+  const cards = page.locator('.audio-reciter-card')
+  await expect(cards).toHaveCount(3)
+  await expect(cards.locator('img')).toHaveCount(2)
+  for (const width of [320, 360, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 800 })
+    const sizes = await cards.evaluateAll((nodes) => nodes.map((node) => {
+      const { width, height } = node.getBoundingClientRect()
+      return [width, height].join('×')
+    }))
+    expect(new Set(sizes).size).toBe(1)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+  }
+})
+test('audio clears the old stream when changing narrator or narration', async ({ page }) => {
+  const options = [
+    { id: 102, name: 'حفص عن عاصم - مرتل', server: 'https://cdn.mp3quran.net/audio/maher-muaiqly/r1/', surah_list: '1,2' },
+    { id: 103, name: 'حفص عن عاصم - المصحف المعلم', server: 'https://cdn.mp3quran.net/audio/maher-muaiqly/r2/', surah_list: '1,3' },
+  ]
+  await page.route('**/reciters?language=ar', (route) =>
+    route.fulfill({
+      json: { reciters: [{ id: 102, name: 'ماهر المعيقلي' }, reader.reciters[0]] },
+      headers: { 'access-control-allow-origin': '*' },
+    }),
+  )
+  await page.route('**/reciters?language=ar&reciter=102', (route) =>
+    route.fulfill({
+      json: { reciters: [{ moshaf: options }] },
+      headers: { 'access-control-allow-origin': '*' },
+    }),
+  )
+  await page.addInitScript(() => {
+    HTMLMediaElement.prototype.play = async function () {
+      this.dispatchEvent(new Event('playing'))
+    }
+  })
+  await page.setViewportSize({ width: 390, height: 780 })
+  await page.goto('/quran/listen')
+  await page.getByRole('button', { name: 'ماهر المعيقلي', exact: true }).click()
+  const first = page.getByRole('radio', { name: options[0].name, exact: true })
+  const second = page.getByRole('radio', { name: options[1].name, exact: true })
+  await first.check()
+  await page.getByRole('button', { name: 'تشغيل سورة الفاتحة' }).click()
+  const audio = page.locator('audio')
+  await expect(audio).toHaveAttribute('src', options[0].server + '001.mp3')
+  await expect(page.getByRole('complementary', { name: 'المشغّل المصغّر' })).toBeVisible()
+  await first.focus()
+  await page.keyboard.press('ArrowDown')
+  await expect(second).toBeChecked()
+  await expect(audio).not.toHaveAttribute('src')
+  await expect(page.getByRole('complementary', { name: 'المشغّل المصغّر' })).toBeHidden()
+  await expect(page.getByRole('button', { name: 'السورة التالية' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'تشغيل سورة البقرة' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'تشغيل سورة الفاتحة' }).click()
+  await page.getByRole('button', { name: 'السورة التالية' }).click()
+  await expect(audio).toHaveAttribute('src', options[1].server + '003.mp3')
+  await page.getByRole('button', { name: 'السورة السابقة' }).click()
+  await expect(audio).toHaveAttribute('src', options[1].server + '001.mp3')
+  await page.getByRole('button', { name: 'تغيير القارئ' }).click()
+  await page.getByRole('button', { name: 'إبراهيم الأخضر' }).click()
+  await expect(audio).not.toHaveAttribute('src')
+  await page.getByRole('button', { name: 'تشغيل سورة الفاتحة' }).click()
+  await expect(audio).toHaveAttribute('src', reader.reciters[0].moshaf[0].server + '001.mp3')
+})
+test('audio mini player stays above mobile navigation and shares playback', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 })
+  await page.addInitScript(() => {
+    const playing = new WeakSet<HTMLMediaElement>()
+    Object.defineProperty(HTMLMediaElement.prototype, 'paused', {
+      get() {
+        return !playing.has(this)
+      },
+    })
+    HTMLMediaElement.prototype.play = async function () {
+      playing.add(this)
+      this.dispatchEvent(new Event('playing'))
+    }
+    HTMLMediaElement.prototype.pause = function () {
+      playing.delete(this)
+      this.dispatchEvent(new Event('pause'))
+    }
+  })
+  await page.goto('/quran/listen')
+  const mini = page.getByRole('complementary', { name: 'المشغّل المصغّر' })
+  const player = page.getByRole('region', { name: 'مشغّل التلاوة' })
+  await expect(mini).toBeHidden()
+  await page.getByRole('button', { name: 'اختيار قارئ' }).click()
+  await page.getByRole('button', { name: 'إبراهيم الأخضر' }).click()
+  await page.getByRole('button', { name: 'تشغيل سورة الفاتحة' }).press('Enter')
+  await expect(mini).toContainText('سورة الفاتحة')
+  await mini.getByRole('button', { name: 'إيقاف مؤقت' }).click()
+  await expect(player.getByRole('button', { name: 'تشغيل', exact: true })).toBeEnabled()
+  await mini.getByRole('button', { name: 'تشغيل', exact: true }).click()
+  await expect(player.getByRole('button', { name: 'إيقاف مؤقت' })).toBeEnabled()
+  await page.getByRole('searchbox', { name: 'ابحث باسم السورة أو رقمها' }).fill('الناس')
+  await expect(mini).toContainText('سورة الفاتحة')
+  await page.getByRole('searchbox', { name: 'ابحث باسم السورة أو رقمها' }).clear()
+  const list = page.getByRole('region', { name: 'قائمة أسماء السور' })
+  const search = page.getByRole('searchbox', { name: 'ابحث باسم السورة أو رقمها' })
+  expect(await list.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true)
+  await list.scrollIntoViewIfNeeded()
+  await list.focus()
+  const searchTop = (await search.boundingBox())!.y
+  await page.keyboard.press('End')
+  await expect.poll(() => list.evaluate((element) => element.scrollTop)).toBeGreaterThan(0)
+  expect((await search.boundingBox())!.y).toBe(searchTop)
+  const lastSurah = page.getByRole('button', { name: 'تشغيل سورة الناس', exact: true })
+  await lastSurah.press('Enter')
+  await expect(lastSurah).toHaveCount(0)
+  await expect(list.getByRole('button', { name: 'إيقاف مؤقت لسورة الناس', exact: true })).toHaveAttribute('aria-current', 'true')
+  for (const width of [320, 360, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 680 })
+    if (width < 768) {
+      const miniBox = await mini.boundingBox()
+      const navBox = await page.locator('.bottom-nav').boundingBox()
+      expect(miniBox!.y + miniBox!.height).toBeLessThan(navBox!.y)
+    } else {
+      await expect(mini).toBeHidden()
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+  }
+  await expect(page.locator('audio')).toHaveCount(1)
 })
 test('retry failed data, no new errors', async ({ page }) => {
-  await page.route('**/NameOfAllah/', (r) => r.fulfill({ status: 503 }), { times: 1 })
+  await page.route(/\/NameOfAllah\//, (r) => r.fulfill({ status: 503 }), { times: 1 })
+  await page.route(/\/NameOfAllah@/, (r) => r.fulfill({ status: 503 }), { times: 1 })
   await page.goto('/names-of-allah')
   await page.getByRole('button', { name: 'إعادة المحاولة' }).click()
   await expect(page.locator('.name-card')).toHaveCount(3)
@@ -223,9 +474,9 @@ test('two tabs synchronize a counter without losing legacy counts', async ({ pag
   await other.close()
 })
 test('an unavailable hadith source offers retry', async ({ page }) => {
-  await page.route('https://hadithshare.com/api/v1/**', r => r.fulfill({status:503,body:'{}'}))
+  await page.route('https://hadithshare.com/api/v1/**', (r) => r.fulfill({ status: 503, body: '{}' }))
   await page.goto('/hadith')
-  await expect(page.getByRole('button', {name:'إعادة المحاولة'}).first()).toBeVisible()
+  await expect(page.getByRole('button', { name: 'إعادة المحاولة' }).first()).toBeVisible()
 })
 test('optional native MP3 playback from a captured provider file', async ({ page }) => {
   test.skip(!process.env.TEST_MP3, 'Pass TEST_MP3 with the path of the reader’s first MP3')

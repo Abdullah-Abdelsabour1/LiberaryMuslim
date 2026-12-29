@@ -1,111 +1,71 @@
-import { queryOptions, useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { useMemo } from 'react'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { z, type ZodType } from 'zod'
-import { indexSchema, lectureSchema, videoId, youtubeUrl, type Lecture } from './model'
-import { legacyById } from './catalog'
+import { lectureSchema, videoId } from './model'
+import type { LectureCategory } from './categories'
 
 export class CatalogError extends Error {
-  constructor(
-    readonly status: number,
-    readonly retryAt?: number,
-  ) {
-    super(`Lecture catalog ${status}`)
+  constructor(readonly code: string) {
+    super(code)
   }
 }
 
-const maxAge = 29 * 86400000
-export async function fetchCatalog<T>(file: string, schema: ZodType<T>, signal?: AbortSignal) {
-  const response = await fetch(`${import.meta.env.BASE_URL}lecture-data/${file}.json`, { signal })
-  if (!response.ok) {
-    const header = response.headers.get('Retry-After')
-    const retryAt = header
-      ? /^\d+$/.test(header)
-        ? Date.now() + Number(header) * 1000
-        : Date.parse(header)
-      : undefined
-    throw new CatalogError(response.status, retryAt)
+async function request<T>(params: Record<string, string>, schema: ZodType<T>, signal?: AbortSignal) {
+  let response
+  try {
+    response = await fetch('/api/youtube?' + new URLSearchParams(params), { signal })
+  } catch (error) {
+    if (signal?.aborted) throw error
+    throw new CatalogError('network')
   }
-  if (!response.headers.get('content-type')?.includes('json')) throw new CatalogError(404)
-  const body: unknown = await response.json()
-  if (
-    !body ||
-    typeof body !== 'object' ||
-    !('generatedAt' in body) ||
-    typeof body.generatedAt !== 'string' ||
-    !('data' in body)
-  )
-    throw new CatalogError(422)
-  const generatedAt = Date.parse(body.generatedAt)
-  if (
-    !Number.isFinite(generatedAt) ||
-    generatedAt > Date.now() + 3600000 ||
-    Date.now() - generatedAt > maxAge
-  )
-    throw new CatalogError(410)
-  const data = schema.safeParse(body.data)
-  if (!data.success) throw new CatalogError(422)
-  return data.data
+  const data = await response.json().catch(() => null)
+  if (!response.ok || !data) throw new CatalogError(data?.error ?? 'network')
+  const parsed = schema.safeParse(data)
+  if (!parsed.success) throw new CatalogError('upstream')
+  return parsed.data
 }
 
-const options = <T>(file: string, schema: ZodType<T>, enabled: boolean) =>
-  queryOptions({
-    queryKey: ['lectures', file],
-    queryFn: ({ signal }) => fetchCatalog(file, schema, signal),
-    enabled,
-    staleTime: 5 * 60000,
-    retry: (count, error) => count < 1 && (!(error instanceof CatalogError) || error.status >= 500),
-  })
-
-export const useLectureIndex = (enabled = true) => useQuery(options('index', indexSchema, enabled))
-export const isVideoLecture = (id: string) => id.startsWith('youtube-') && videoId.test(id.slice(8))
-export const useLecture = (id: string) => useQuery(options(`items/${id}`, lectureSchema, isVideoLecture(id)))
-
-export function savedVideo(id: string): Lecture {
-  const reference = id.slice(8)
-  return {
-    id,
-    mediaType: 'video',
-    title: 'فيديو محفوظ من YouTube',
-    speaker: null,
-    speakerId: null,
-    sourceName: 'YouTube',
-    sourceUrl: youtubeUrl(reference),
-    playbackReference: reference,
-    thumbnail: null,
-    description: '',
-    durationSeconds: null,
-    publishedAt: null,
-    checkedAt: null,
-    categories: [],
-    seriesIds: [],
-    availability: 'unknown',
-  }
-}
-
-export function useVideoLibrary(enabled = true) {
-  const query = useLectureIndex(enabled)
-  const videos = useMemo(() => {
-    const entries = new Map(
-      query.data
-        ?.filter((item) => item.mediaType === 'video' && isVideoLecture(item.id))
-        .map((item) => [item.id, item]),
-    )
-    for (const item of legacyById.values()) if (!entries.has(item.id)) entries.set(item.id, item)
-    return [...entries.values()]
-  }, [query.data])
-  return { query, videos }
-}
-
-const feedPage = z.object({ items: indexSchema, nextPageToken: z.number().int().positive().nullable() })
-export function useCategoryFeed(category: string, enabled: boolean) {
+const options = { staleTime: 2 * 60_000, gcTime: 5 * 60_000, retry: false }
+const pageSchema = <T>(schema: ZodType<T>) =>
+  z.object({ items: z.array(schema), nextPageToken: z.string().nullable() })
+const feedPage = pageSchema(lectureSchema)
+export function useYoutubeVideos(q: string, category: LectureCategory | '') {
   return useInfiniteQuery({
-    queryKey: ['lectures', 'category', category],
-    enabled,
-    initialPageParam: 0,
+    ...options,
+    queryKey: ['youtube', 'feed', q, category],
+    initialPageParam: '',
     queryFn: ({ pageParam, signal }) =>
-      fetchCatalog('categories/' + category + '/' + pageParam, feedPage, signal),
-    getNextPageParam: (page) => page.nextPageToken ?? undefined,
-    staleTime: 5 * 60000,
-    retry: false,
+      request({ mode: 'feed', q, category, pageToken: pageParam }, feedPage, signal),
+    getNextPageParam: (last, _, token) =>
+      last.nextPageToken && last.nextPageToken !== token ? last.nextPageToken : undefined,
+  })
+}
+
+export function useLecture(id: string) {
+  return useQuery({
+    ...options,
+    enabled: videoId.test(id),
+    queryKey: ['youtube', 'video', id],
+    queryFn: ({ signal }) => request({ mode: 'video', id }, lectureSchema, signal),
+  })
+}
+
+export function useLectures(ids: string[]) {
+  return useQuery({
+    ...options,
+    enabled: ids.length > 0,
+    queryKey: ['youtube', 'videos', ids],
+    queryFn: async ({ signal }) => {
+      const items = []
+      for (let i = 0; i < ids.length; i += 50) {
+        items.push(
+          ...(await request(
+            { mode: 'videos', id: ids.slice(i, i + 50).join(',') },
+            z.array(lectureSchema),
+            signal,
+          )),
+        )
+      }
+      return items
+    },
   })
 }

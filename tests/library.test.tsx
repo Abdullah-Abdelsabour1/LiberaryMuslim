@@ -39,6 +39,15 @@ it('skips sunrise and wraps to Fajr after Isha', () => {
   expect(get(23).next).toBe('Fajr')
   expect(get(23).countdown).toBe('٠٦:١٥:٠٠')
 })
+it('uses tomorrow’s Fajr time after Isha even when the UTC offset changes', () => {
+  const result = calculate(timings.data.timings, new Date('2026-04-23T21:00:00Z'), 'Africa/Cairo', {
+    instant: '2026-04-24T04:58:00+03:00',
+    printed: '04:58',
+  })
+  expect(result.next).toBe('Fajr')
+  expect(result.nextTime).toBe('04:58')
+  expect(result.countdown).toBe('٠٤:٥٨:٠٠')
+})
 it('formats native audio duration and unavailable data', () => {
   expect(time(3601)).toBe('1:00:01')
   expect(time(NaN)).toBe('0:00')

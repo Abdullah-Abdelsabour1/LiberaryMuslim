@@ -22,9 +22,6 @@
 | /developer.html | /developer | features/contact/Developers.tsx |
 | /QAS.html | /questions | features/quiz/Questions.tsx |
 | /books.html | /books | features/books/Books.tsx |
-| /bahlyLectures.html | /lectures/bahly | features/lectures/BahlyList.tsx |
-| /ElghalizLectures.html | /lectures/elghaliz | features/lectures/ElghalizList.tsx |
-| /AmmerLecctures.html | /lectures/ammer | features/lectures/AmmerList.tsx |
 | /playLectures.html | /lectures/watch | features/lectures/Watch.tsx |
 | /Names_Of_Allah.html | /names-of-allah | features/names/Names.tsx |
 | /swarNames.html | /quran/surahs | features/quran/Surahs.tsx |

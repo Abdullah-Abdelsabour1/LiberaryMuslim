@@ -74,7 +74,7 @@ function EditNote({ note, seek }: { note: Note; seek?: (seconds: number) => void
 }
 
 export default function Notes({ item, controls }: { item: Lecture; controls: RefObject<Controls | null> }) {
-  const { library } = useLectureLibrary()
+  const library = useLectureLibrary()
   const [text, setText] = useState('')
   const [search, setSearch] = useState('')
   const [message, setMessage] = useState('')
@@ -103,7 +103,7 @@ export default function Notes({ item, controls }: { item: Lecture; controls: Ref
             })
           ) {
             setText('')
-            setMessage('تم حفظ الملاحظة على هذا الجهاز.')
+            setMessage('تم حفظ الملاحظة لهذه الجلسة.')
           }
         }}
       >

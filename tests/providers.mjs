@@ -69,7 +69,10 @@ for (const [file, selector] of Object.entries(pages)) {
     await snap('loading')
     resume()
     try {
-      await p.locator(selector).first().waitFor({ state: 'attached', timeout: 4500 })
+      const loaded = file === 'quraanAudio' && site === newSite
+        ? p.getByRole('button', { name: 'اختيار قارئ' })
+        : p.locator(selector).first()
+      await loaded.waitFor({ state: 'attached', timeout: 4500 })
       if (file === 'index')
         await p.waitForFunction(() => document.getElementById('dvText').textContent.length > 0, null, {
           timeout: 3000,
@@ -100,8 +103,14 @@ for (const [file, selector] of Object.entries(pages)) {
         await snap('progress', true)
       }
       if (file === 'quraanAudio') {
-        await p.locator('#choose__reciters').selectOption('1')
-        await p.locator('#choose__Surah option:nth-child(2)').waitFor({ state: 'attached', timeout: 3000 })
+        if (site === newSite) {
+          await p.getByRole('button', { name: 'اختيار قارئ' }).click()
+          await p.getByRole('button', { name: 'إبراهيم الأخضر' }).click()
+          await p.getByRole('button', { name: 'تشغيل سورة الفاتحة' }).waitFor({ timeout: 3000 })
+        } else {
+          await p.locator('#choose__reciters').selectOption('1')
+          await p.locator('#choose__Surah option:nth-child(2)').waitFor({ state: 'attached', timeout: 3000 })
+        }
         await snap('selection')
       }
       if (file === 'swarNames' || file === 'Names_Of_Allah') {

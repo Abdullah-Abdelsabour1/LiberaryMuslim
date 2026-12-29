@@ -2,8 +2,9 @@ import { useState, type ReactNode } from 'react'
 import { Link, NavLink } from 'react-router'
 import { CatalogError } from './data'
 import { deleteProgress, toggleSaved, useLectureLibrary } from './library'
-import { durationLabel, topics, watchPath, type LectureSummary } from './model'
+import { durationLabel, watchPath, type LectureSummary } from './model'
 import { PageHead } from '@/shared/PageHead'
+import { MediaCardSkeleton } from '@/shared/MediaCardSkeleton'
 import './library.css'
 
 export const base = '/lectures'
@@ -19,7 +20,6 @@ export function LibraryPage({
   banner?: boolean
   actions?: ReactNode
 }) {
-  const { error } = useLectureLibrary()
   return (
     <main id="main" className="lecture-library">
       {banner && (
@@ -47,11 +47,6 @@ export function LibraryPage({
           </nav>
           {!banner && actions}
         </header>
-        {error && (
-          <p role="alert" className="lecture-error">
-            {error}
-          </p>
-        )}
         {children}
       </div>
     </main>
@@ -69,31 +64,30 @@ export function CatalogState({
 }) {
   if (pending) return <p role="status">جارٍ تحميل المحاضرات…</p>
   if (!error) return null
-  const status = error instanceof CatalogError ? error.status : 0
-  const retryAt = error instanceof CatalogError ? error.retryAt : undefined
+  const messages: Record<string, string> = {
+    missingKey: 'خدمة المحاضرات تحتاج إلى تهيئة مفتاح YouTube على الخادم.',
+    invalidKey: 'تعذّر استخدام مفتاح YouTube. راجع إعدادات المفتاح وتفعيل الخدمة.',
+    invalidChannel: 'معرّف قناة المحاضرات في إعدادات الخادم غير صالح.',
+    quotaExceeded: 'استُنفدت حصة طلبات YouTube. حاول لاحقًا.',
+    network: 'تعذّر الاتصال بخدمة المحاضرات. تحقق من الاتصال وحاول مجددًا.',
+    unavailable: 'هذا الفيديو أو القائمة غير متاح. قد يكون المحتوى خاصًا أو محذوفًا أو لا يسمح بالتضمين.',
+    invalidRequest: 'رابط المحاضرة أو رمز الصفحة غير صالح.',
+  }
+  const code = error instanceof CatalogError ? error.code : 'upstream'
   return (
     <div className="lecture-empty">
-      <p role="status">
-        {status === 429
-          ? 'بلغت الخدمة حد الطلبات المسموح به. حاول لاحقًا.'
-          : status === 404 || status === 410
-            ? 'فهرس الفيديوهات المحدّث قيد الانتظار.'
-            : 'تعذّر تحميل فهرس الفيديوهات المحدّث.'}
-      </p>
-      <button
-        className="btn btn--secondary"
-        onClick={() => {
-          if (!retryAt || Date.now() >= retryAt) retry()
-        }}
-      >
-        إعادة المحاولة
-      </button>
+      <p role="alert">{messages[code] ?? 'تعذّر جلب البيانات الحالية من YouTube.'}</p>
+      {code !== 'unavailable' && (
+        <button className="btn btn--secondary" onClick={retry}>
+          إعادة المحاولة
+        </button>
+      )}
     </div>
   )
 }
 
 export function SaveActions({ id }: { id: string }) {
-  const { library } = useLectureLibrary()
+  const library = useLectureLibrary()
   const saved = Object.hasOwn(library.favorites, id) || Object.hasOwn(library.later, id)
   return (
     <details
@@ -134,10 +128,10 @@ export function SaveActions({ id }: { id: string }) {
 
 export function VideoPoster({ item, eager = false }: { item: LectureSummary; eager?: boolean }) {
   const [failed, setFailed] = useState('')
-  const image = item.thumbnail ?? 'https://i.ytimg.com/vi/' + item.id.slice(8) + '/mqdefault.jpg'
+  const image = item.thumbnail
   return (
     <div className="lecture-poster">
-      {failed !== image && (
+      {image && failed !== image && (
         <img
           src={image}
           alt=""
@@ -148,7 +142,7 @@ export function VideoPoster({ item, eager = false }: { item: LectureSummary; eag
           onError={() => setFailed(image)}
         />
       )}
-      {failed === image && <i className="fa-solid fa-video" aria-hidden="true" />}
+      {(!image || failed === image) && <i className="fa-solid fa-video" aria-hidden="true" />}
       {item.durationSeconds !== null && (
         <bdi className="lecture-duration">{durationLabel(item.durationSeconds)}</bdi>
       )}
@@ -156,11 +150,14 @@ export function VideoPoster({ item, eager = false }: { item: LectureSummary; eag
   )
 }
 
+export function LectureSkeleton() {
+  return <MediaCardSkeleton className="lecture-tile lecture-tile--loading" />
+}
+
 export function LectureTile({ item, resume = false }: { item: LectureSummary; resume?: boolean }) {
-  const { library } = useLectureLibrary()
+  const library = useLectureLibrary()
   const progress = resume ? library.progress[item.id] : undefined
   const duration = progress?.duration || item.durationSeconds
-  const category = item.categories.find((key) => Object.hasOwn(topics, key))
   return (
     <article className="lecture-tile">
       <VideoPoster item={item} />
@@ -171,10 +168,7 @@ export function LectureTile({ item, resume = false }: { item: LectureSummary; re
               {item.title}
             </Link>
           </h3>
-          <p className="lecture-meta">
-            {item.speaker ?? item.sourceName}
-            {category && ' · ' + topics[category]}
-          </p>
+          <p className="lecture-meta">{item.sourceName}</p>
         </div>
         {resume ? (
           <button

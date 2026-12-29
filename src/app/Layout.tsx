@@ -15,6 +15,7 @@ const groups = [
     title: 'العبادة اليومية',
     links: [
       { href: '/adhkar', icon: 'fa-solid fa-hands-praying', name: 'الأذكار', badge: '' },
+      { href: '/duas', icon: 'fa-solid fa-hands-holding-circle', name: 'الأدعية', badge: '' },
       { href: '/prayer-times', icon: 'fa-solid fa-clock', name: 'مواقيت الصلاة', badge: '' },
       { href: '/qibla', icon: 'fa-regular fa-compass', name: 'اتجاه القبلة', badge: '' },
       { href: '/tasbih', icon: 'fa-solid fa-circle-dot', name: 'السبحة الإلكترونية', badge: '' },

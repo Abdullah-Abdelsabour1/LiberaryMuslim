@@ -144,7 +144,7 @@ export default function Player({
           const mount = document.createElement('div')
           host.append(mount)
           player = new api.Player(mount, {
-            videoId: item.playbackReference,
+            videoId: item.id,
             playerVars: {
               autoplay: 0,
               playsinline: 1,

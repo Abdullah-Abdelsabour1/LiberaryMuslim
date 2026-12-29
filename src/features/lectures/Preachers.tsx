@@ -1,136 +1,107 @@
 import { useSearchParams } from 'react-router'
-import { normalize } from '@/shared/ui'
-import { archiveNames } from './catalog'
-import { useCategoryFeed, CatalogError, useVideoLibrary } from './data'
-import { CatalogState, LectureTile, LibraryPage } from './LibraryUI'
-import { topics } from './model'
+import { isLectureCategory, lectureCategories } from './categories'
+import { useYoutubeVideos } from './data'
+import { CatalogState, LectureSkeleton, LectureTile, LibraryPage } from './LibraryUI'
 
 export default function Preachers() {
   const [params, setParams] = useSearchParams()
-  const search = (params.get('q') ?? '').slice(0, 120)
-  const keyword = normalize(search)
-  const category = params.get('category') ?? ''
-  const person = params.get('speaker')
-  const searching = Boolean(keyword || person)
-  const feed = useCategoryFeed(Object.hasOwn(topics, category) ? category : 'all', !searching)
-  const missing = feed.error instanceof CatalogError && [404, 410].includes(feed.error.status)
-  const { videos: catalog, query } = useVideoLibrary(searching || missing)
-  const remote = feed.data?.pages.flatMap((page) => page.items) ?? []
-  const entries = new Map(remote.map((item) => [item.id, item]))
-  if (!searching && !feed.hasNextPage) {
-    const buckets = new Map<string, typeof catalog>()
-    for (const item of catalog) {
-      const key = item.categories[0] ?? ''
-      if (!buckets.has(key)) buckets.set(key, [])
-      buckets.get(key)!.push(item)
-    }
-    const largest = Math.max(0, ...Array.from(buckets.values(), group => group.length))
-    for (let i = 0; i < largest; i++)
-      for (const group of buckets.values())
-        if (group[i] && !entries.has(group[i].id)) entries.set(group[i].id, group[i])
-  }
-  const videos = searching ? catalog : [...entries.values()]
-  const shown = Math.max(12, searching ? 0 : remote.length, Number(params.get('shown')) || 12)
-  const loading = searching ? query.isLoading : feed.isLoading
-  const results = videos.filter(
-    (item) =>
-      (!category || item.categories.includes(category)) &&
-      (!person || person === item.speakerId || item.authors?.some((author) => author.id === person)) &&
-      (!keyword ||
-        normalize(
-          [
-            item.title,
-            item.speaker,
-            item.sourceName,
-            archiveNames.get(item.id),
-            ...(item.authors?.map(({ name }) => name) ?? []),
-            ...item.categories.map((key) => topics[key]),
-          ].join(' '),
-        ).includes(keyword)),
-  )
+  const search = (params.get('q') ?? '').trim().slice(0, 120)
+  const requestedCategory = params.get('category') ?? ''
+  const category = isLectureCategory(requestedCategory) ? requestedCategory : ''
+  const feed = useYoutubeVideos(search, category)
+  const videos = [
+    ...new Map(feed.data?.pages.flatMap((page) => page.items).map((item) => [item.id, item])).values(),
+  ]
+  const skeletonCount = feed.isPending ? 8 : feed.isFetchingNextPage ? 4 : 0
 
-  function change(key: string, value: string, replace = false) {
-    const next = new URLSearchParams(params)
-    if (value) next.set(key, value)
-    else next.delete(key)
-    if (key !== 'shown') next.delete('shown')
-    setParams(next, { replace, preventScrollReset: true })
+  function updateFilters(q: string, nextCategory: string) {
+    const next = new URLSearchParams()
+    if (q) next.set('q', q)
+    if (nextCategory) next.set('category', nextCategory)
+    setParams(next, { preventScrollReset: true })
   }
 
   return (
     <LibraryPage
       banner
-      title="المحاضرات الدينية"
+      title="المحاضرات"
       actions={
-        <label className="lecture-search">
-          <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
+        <form
+          className="lecture-search-form"
+          role="search"
+          key={search}
+          onSubmit={(event) => {
+            event.preventDefault()
+            const q = String(new FormData(event.currentTarget).get('q') ?? '').trim()
+            updateFilters(q, category)
+          }}
+        >
           <input
             className="input"
             type="search"
-            aria-label="ابحث عن محاضرة أو شيخ"
-            placeholder="ابحث عن محاضرة أو شيخ"
+            name="q"
+            aria-label="ابحث في المحاضرات"
+            placeholder="ابحث في المحاضرات"
             maxLength={120}
-            value={search}
-            onChange={(event) => change('q', event.target.value, true)}
+            defaultValue={search}
           />
-        </label>
+          <button className="btn btn--secondary" type="submit">
+            بحث
+          </button>
+        </form>
       }
     >
       <section className="lecture-shelf" aria-label="مكتبة الفيديوهات">
-        <div className="lecture-chips" role="group" aria-label="تصنيفات المحاضرات">
-          {[['', 'الكل'], ...Object.entries(topics)].map(([id, name]) => (
+        <div className="filter-chips" role="group" aria-label="تصنيفات المحاضرات">
+          <button className="filter-chip" aria-pressed={!category} onClick={() => updateFilters(search, '')}>
+            الكل
+          </button>
+          {Object.entries(lectureCategories).map(([id, topic]) => (
             <button
               key={id}
-              type="button"
-              className="lecture-chip"
+              className="filter-chip"
               aria-pressed={category === id}
-              onClick={() => change('category', id)}
+              onClick={() => updateFilters(search, id)}
             >
-              {name}
+              {topic.label}
             </button>
           ))}
         </div>
-
-        {person && (
-          <button className="btn btn--secondary btn--sm lecture-more" onClick={() => change('speaker', '')}>
-            مسح اختيار المحاضر
-          </button>
-        )}
-        {loading ? (
-          <div className="lecture-grid" aria-label="جارٍ تحميل الفيديوهات" aria-busy="true">
-            {Array.from({ length: 6 }, (_, i) => (
-              <div key={i} className="skeleton lecture-poster" />
-            ))}
-          </div>
-        ) : results.length ? (
-          <div className="lecture-grid">
-            {results.slice(0, shown).map((item) => (
-              <LectureTile key={item.id} item={item} />
-            ))}
-          </div>
-        ) : (feed.error && !searching) || (query.error && searching) ? null : (
-          <p className="lecture-empty">لا توجد محاضرات مطابقة. جرّب بحثًا أو تصنيفًا آخر.</p>
-        )}
-        {(results.length > shown || (!searching && feed.hasNextPage)) && (
-          <button
-            className="btn btn--secondary lecture-more"
-            disabled={feed.isFetchingNextPage}
-            onClick={async () => {
-              if (!searching && results.length <= shown && feed.hasNextPage) {
-                await feed.fetchNextPage()
-                return
-              }
-              change('shown', String(shown + 12))
-            }}
-          >
-            عرض المزيد
-          </button>
-        )}
-        {!searching && feed.error && (
+        {feed.isError ? (
           <CatalogState pending={false} error={feed.error} retry={() => void feed.refetch()} />
-        )}
-        {searching && query.error && (
-          <CatalogState pending={false} error={query.error} retry={() => void query.refetch()} />
+        ) : (
+          <>
+            {skeletonCount > 0 && (
+              <p className="sr-only" role="status">
+                جارٍ تحميل المحاضرات…
+              </p>
+            )}
+            {videos.length || skeletonCount ? (
+              <div className="lecture-grid" aria-busy={skeletonCount > 0}>
+                {videos.map((item) => (
+                  <LectureTile key={item.id} item={item} />
+                ))}
+                {Array.from({ length: skeletonCount }, (_, index) => (
+                  <LectureSkeleton key={index} />
+                ))}
+              </div>
+            ) : (
+              <p className="lecture-empty" role="status">
+                {feed.hasNextPage
+                  ? 'لا توجد فيديوهات قابلة للتشغيل في هذه الدفعة. يمكنك تحميل المزيد.'
+                  : 'لا توجد فيديوهات متاحة لهذه النتائج.'}
+              </p>
+            )}
+            {feed.hasNextPage && (
+              <button
+                className="btn btn--secondary lecture-more"
+                disabled={feed.isFetching}
+                onClick={() => void feed.fetchNextPage()}
+              >
+                {feed.isFetchingNextPage ? 'جارٍ التحميل…' : 'عرض المزيد'}
+              </button>
+            )}
+          </>
         )}
       </section>
     </LibraryPage>
