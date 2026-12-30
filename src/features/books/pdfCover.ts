@@ -21,7 +21,7 @@ async function renderFirstPage(url: string, cancellation: AbortSignal) {
     const page = await document.getPage(1)
     signal.throwIfAborted()
     const original = page.getViewport({ scale: 1 })
-    const viewport = page.getViewport({ scale: 560 / Math.max(original.width, original.height) })
+    const viewport = page.getViewport({ scale: 480 / Math.max(original.width, original.height) })
     const canvas = window.document.createElement('canvas')
     canvas.width = Math.ceil(viewport.width)
     canvas.height = Math.ceil(viewport.height)

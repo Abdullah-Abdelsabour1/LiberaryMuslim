@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
-import { request } from './api'
+import { library, request, useResource } from './api'
+import { normalize } from './ui'
 
 const remembrance = z.object({ text: z.string().min(1), count: z.int().positive() })
 const section = z.array(remembrance).min(1)
@@ -30,33 +31,11 @@ const adhkar = z
 const names = z
   .array(z.object({ id: z.coerce.number(), name: z.string().min(1), text: z.string().min(1) }))
   .min(1)
-const owner = 'abdullah-abdelsabour1'
-
-function useWorshipContent<T>(repository: string, revision: string, schema: z.ZodType<T>) {
-  return useQuery({
-    queryKey: ['worship-content', repository, revision],
-    staleTime: Infinity,
-    gcTime: 60 * 60 * 1000,
-    retry: false,
-    queryFn: async ({ signal }) => {
-      const path = owner + '/' + repository
-      try {
-        return await request(
-          'https://raw.githubusercontent.com/' + path + '/' + revision + '/index.json',
-          schema,
-          AbortSignal.any([signal, AbortSignal.timeout(3500)]),
-        )
-      } catch {
-        signal.throwIfAborted()
-        return request(
-          'https://cdn.jsdelivr.net/gh/' + path + '@' + revision + '/index.json',
-          schema,
-          AbortSignal.any([signal, AbortSignal.timeout(3500)]),
-        )
-      }
-    },
-  })
-}
+  .transform((entries) =>
+    entries.map((entry) =>
+      entry.id === 91 && normalize(entry.name) === 'المنتقم' ? { ...entry, id: 81 } : entry,
+    ),
+  )
 
 export function useAdhkar() {
   const url = 'https://quran.yousefheiba.com/api/azkar'
@@ -71,5 +50,5 @@ export function useAdhkar() {
 }
 
 export function useDivineNames() {
-  return useWorshipContent('NameOfAllah', '304107fd78410cdd5aea8e7e6252a26f84fb9a45', names)
+  return useResource(library + '/NameOfAllah/', names)
 }

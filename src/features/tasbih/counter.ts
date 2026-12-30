@@ -39,8 +39,8 @@ export function useCounter() {
   const all = presets.concat(state.custom),
     index = all.findIndex((x) => x.id === state.selected),
     item = all[index]
-  const n = state.counts[item.id] ?? 0,
-    pct = Math.min(100, Math.floor((n / state.goal) * 100))
+  const n = Math.min(state.counts[item.id] ?? 0, state.goal),
+    pct = Math.floor((n / state.goal) * 100)
   function update(change: Partial<State>) {
     const next = { ...state, ...change }
     set(next)
@@ -52,10 +52,7 @@ export function useCounter() {
     update({ selected: all[(index + d + all.length) % all.length].id })
   }
   function tap(button: HTMLButtonElement) {
-    if (n >= 999999) {
-      toast('وصلت إلى الحد الأقصى للعدّاد، أعد ضبطه للمتابعة', true)
-      return
-    }
+    if (n >= state.goal) return
     update({ counts: { ...state.counts, [item.id]: n + 1 } })
     navigator.vibrate?.(n + 1 === state.goal ? [60, 40, 60] : 12)
     if (n + 1 === state.goal) toast('ما شاء الله! بلغت هدفك: ' + fmt(state.goal))

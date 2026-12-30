@@ -52,9 +52,15 @@ test('searches Arabic, filters by reference, opens and copies the full dua, and 
   const dialog = main.getByRole('dialog')
   await expect(dialog).toBeVisible()
   await expect(dialog.locator('.dua-text')).toHaveText(quran.arabic)
-  await expect(dialog.getByText(quran.reference)).toBeVisible()
+  await expect(dialog.getByText('القرآن الكريم 7:23')).toBeVisible()
   await expect(dialog.getByRole('button', { name: /نسخ/ })).toHaveCount(0)
   await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await expect(reader).toBeFocused()
+  await reader.press('Enter')
+  await dialog.locator('.dua-text').click()
+  await expect(dialog).toBeVisible()
+  await page.mouse.click(8, 8)
   await expect(dialog).toBeHidden()
   await expect(reader).toBeFocused()
   const copy = list.getByRole('button', { name: 'نسخ', exact: true })
@@ -95,6 +101,7 @@ test('scrolls topic chips inside the narrow container', async ({ page }) => {
   const buttons = topics.getByRole('button')
   await expect(container).toHaveClass(/container--narrow/)
   await expect(buttons).toHaveCount(categories.length + 2)
+  await expect(buttons.last()).toHaveText('أدعية أخرى')
   await expect(topics.getByRole('button', { name: 'الكل', exact: true })).toHaveCount(1)
   const rows = await buttons.evaluateAll(
     (items) => new Set(items.map((item) => item.getBoundingClientRect().top)).size,
@@ -105,11 +112,26 @@ test('scrolls topic chips inside the narrow container', async ({ page }) => {
   await topics.hover()
   await page.mouse.wheel(-320, 0)
   await expect.poll(() => topics.evaluate((row) => Math.abs(row.scrollLeft))).toBeGreaterThan(0)
-  await buttons.last().focus()
-  await expect(buttons.last()).toBeInViewport()
-  await buttons.last().press('Enter')
-  await expect(buttons.last()).toHaveAttribute('aria-pressed', 'true')
+  const weather = topics.getByRole('button', { name: 'المطر والرياح' })
+  await weather.focus()
+  await expect(weather).toBeInViewport()
+  await weather.press('Enter')
+  await expect(weather).toHaveAttribute('aria-pressed', 'true')
   await expect(container.locator('.dua-text')).toHaveText('نص اختبار 10')
+})
+
+test('localizes combined references and supports searching by the Arabic book name', async ({ page }) => {
+  const combined = { ...prophetic, reference: 'Sahih al-Bukhari 6346, Sahih Muslim 2730' }
+  await page.route(endpoint, (route) =>
+    route.fulfill({ headers: cors, json: { success: true, data: { duas: [quran, combined] } } }),
+  )
+  await page.goto('/duas')
+  await page.getByRole('searchbox').fill('صحيح مسلم 2730')
+  const card = page.locator('article.dua-card')
+  await expect(card).toHaveCount(1)
+  await expect(card.getByText('صحيح البخاري 6346، صحيح مسلم 2730')).toBeVisible()
+  await card.getByRole('button', { name: 'قراءة الدعاء' }).click()
+  await expect(page.getByRole('dialog').getByText('صحيح البخاري 6346، صحيح مسلم 2730')).toBeVisible()
 })
 
 test('shows loading and retries after an error', async ({ page }) => {

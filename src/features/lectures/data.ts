@@ -18,7 +18,8 @@ async function request<T>(params: Record<string, string>, schema: ZodType<T>, si
     throw new CatalogError('network')
   }
   const data = await response.json().catch(() => null)
-  if (!response.ok || !data) throw new CatalogError(data?.error ?? 'network')
+  if (!response.ok || !data)
+    throw new CatalogError(data?.error ?? (response.ok ? 'upstream' : 'serviceUnavailable'))
   const parsed = schema.safeParse(data)
   if (!parsed.success) throw new CatalogError('upstream')
   return parsed.data

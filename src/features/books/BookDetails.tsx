@@ -37,7 +37,7 @@ function LoadingReader() {
 export default function BookDetails() {
   const { id = '' } = useParams()
   const { state } = useLocation()
-  const result = useBookDetails(id)
+  const result = useBookDetails(id, true)
   const book = result.data
   const valid = bookIdSchema.safeParse(id).success
   const category = state?.category as BookCategory | undefined

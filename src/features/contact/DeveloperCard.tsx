@@ -1,14 +1,22 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { closeOnBackdrop } from '@/shared/dialog'
 import type { Developer } from './developersData'
 
 export function DeveloperCard({ developer }: { developer: Developer }) {
   const { id, name, role, roleLanguage, photo, description, skills, links } = developer
   const [failedImage, setFailedImage] = useState<string>()
+  const preview = useRef<HTMLDialogElement>(null)
 
   return (
     <article className="developer-profile card" aria-labelledby={'developer-name-' + id}>
-      <div className="developer-profile__portrait">
-        {photo && failedImage !== photo.src ? (
+      {photo && failedImage !== photo.src ? (
+        <button
+          type="button"
+          className="developer-profile__portrait developer-profile__portrait-button"
+          aria-label={'تكبير صورة ' + name}
+          aria-haspopup="dialog"
+          onClick={() => preview.current?.showModal()}
+        >
           <img
             src={photo.src}
             width={photo.width}
@@ -17,10 +25,12 @@ export function DeveloperCard({ developer }: { developer: Developer }) {
             decoding="async"
             onError={() => setFailedImage(photo.src)}
           />
-        ) : (
+        </button>
+      ) : (
+        <div className="developer-profile__portrait">
           <i className="fa-regular fa-user" aria-hidden="true" />
-        )}
-      </div>
+        </div>
+      )}
       <div className="developer-profile__content">
         <header>
           <h2 id={'developer-name-' + id}>{name}</h2>
@@ -50,6 +60,16 @@ export function DeveloperCard({ developer }: { developer: Developer }) {
           </ul>
         )}
       </div>
+      {photo && failedImage !== photo.src && (
+        <dialog
+          className="developer-photo-dialog"
+          ref={preview}
+          aria-label={'صورة المطوّر ' + name}
+          onClick={closeOnBackdrop}
+        >
+          <img src={photo.src} width={photo.width} height={photo.height} alt={'صورة المطوّر ' + name} />
+        </dialog>
+      )}
     </article>
   )
 }

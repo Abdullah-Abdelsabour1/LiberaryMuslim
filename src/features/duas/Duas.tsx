@@ -1,13 +1,21 @@
 import { useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { PageHead } from '@/shared/PageHead'
+import { closeOnBackdrop } from '@/shared/dialog'
 import { copy, fmt, Search, useFilter } from '@/shared/ui'
 import { duaGroups, duaTopics, useDuas, type Dua } from './useDuas'
+import { formatDuaReference } from './duaReference'
 import { useFavoriteDuas } from './useFavoriteDuas'
 import './duas.css'
 
 const pageSize = 12
-const filterLabels = { all: 'الكل', ...duaGroups, ...duaTopics }
+const filterLabels = {
+  all: 'الكل',
+  quran: duaGroups.quran,
+  prophetic: duaGroups.prophetic,
+  ...duaTopics,
+  other: duaGroups.other,
+}
 type Filter = keyof typeof filterLabels
 const filterKeys = Object.keys(filterLabels) as Filter[]
 
@@ -21,7 +29,7 @@ function DuaText({ dua }: { dua: Dua }) {
       <p className="dua-text">{dua.text}</p>
       {dua.reference && (
         <p className="dua-reference">
-          المرجع <bdi dir="auto">{dua.reference}</bdi>
+          المرجع <bdi dir="auto">{formatDuaReference(dua.reference)}</bdi>
         </p>
       )}
     </>
@@ -43,7 +51,7 @@ export default function Duas() {
   const active = categories.includes(category) ? category : 'all'
   const filter = useFilter(
     active === 'all' ? collection : collection.filter((dua) => matchesFilter(dua, active)),
-    (dua) => dua.text + ' ' + dua.reference,
+    (dua) => dua.text + ' ' + dua.reference + ' ' + formatDuaReference(dua.reference),
   )
   const pending = !savedView && result.isPending
   const failed = !savedView && result.isError
@@ -198,6 +206,7 @@ export default function Duas() {
         className="dua-dialog card"
         ref={dialog}
         aria-labelledby="dua-reading-title"
+        onClick={closeOnBackdrop}
         onClose={() => setOpened(null)}
       >
         <div className="dua-dialog-head">

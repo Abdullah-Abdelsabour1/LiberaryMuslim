@@ -3,7 +3,7 @@ import { defineConfig } from 'vitest/config'
 import { loadEnv, type Connect } from 'vite'
 import { resolve } from 'node:path'
 import { handleYoutube } from './server/youtubeService.ts'
-import { handleBooks } from './server/booksService.ts'
+import books from './api/books.ts'
 
 export default defineConfig(({ mode }) => {
   const env = { ...loadEnv(mode, process.cwd(), 'YOUTUBE_'), ...process.env }
@@ -11,9 +11,9 @@ export default defineConfig(({ mode }) => {
     const url = new URL(req.url ?? '/', 'http://localhost')
     if (url.pathname !== '/api/youtube' && url.pathname !== '/api/books') return next()
     try {
+      if (url.pathname === '/api/books') return await books(req, res)
       const request = new Request(url, { method: req.method })
-      const response =
-        url.pathname === '/api/books' ? await handleBooks(request) : await handleYoutube(request, env)
+      const response = await handleYoutube(request, env)
       res.writeHead(response.status, Object.fromEntries(response.headers))
       res.end(await response.text())
     } catch (error) {

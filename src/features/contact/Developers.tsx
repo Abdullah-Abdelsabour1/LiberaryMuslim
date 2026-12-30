@@ -7,25 +7,17 @@ import './developers.css'
 export default function Developers() {
   return (
     <main id="main" className="developers-page">
+      <PageHead
+        label="المطور"
+        title="تعرّف على المطور"
+        description="تطوير مكتبة المسلم يسهّل الوصول إلى محتواها وخدماتها."
+      />
       <div className="container developers-shell">
-        <PageHead
-          label="المطورون"
-          title="تعرّف على المطورين"
-          description="تطوير مكتبة المسلم يسهّل الوصول إلى محتواها وخدماتها."
-          actions={
-            <div className="developers-hero-art" aria-hidden="true">
-              <span>
-                <i className="fa-solid fa-code" />
-              </span>
-            </div>
-          }
-        />
-
-        <section className="developers-grid" aria-label="المطورون">
+        <section className="developers-grid" aria-label="المطور">
           {developers.length ? (
             developers.map((developer) => <DeveloperCard key={developer.id} developer={developer} />)
           ) : (
-            <p className="developers-empty card">بيانات المطورين غير متاحة حاليًا.</p>
+            <p className="developers-empty card">بيانات المطور غير متاحة حاليًا.</p>
           )}
         </section>
 

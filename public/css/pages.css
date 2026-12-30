@@ -63,7 +63,7 @@
   transition: background var(--t-fast), color var(--t-fast), border-color var(--t-fast); }
 .dnav a:hover { background: var(--emerald-50); color: var(--emerald-800); }
 .dnav a[aria-current] { background: var(--emerald-800); border-color: var(--emerald-800); color: #fff; }
-#verse, #challenge, #quiz, #habits, #progress, #shortcuts { scroll-margin-block-start: calc(var(--header-h) + 1rem); }
+#verse, #challenge, #quiz, #habits, #progress { scroll-margin-block-start: calc(var(--header-h) + 1rem); }
 
 /* Verse of the day — editorial, no card chrome */
 .dv { padding-block: clamp(2.5rem, 7vw, 5rem); text-align: center; background:
@@ -207,18 +207,6 @@
 .icon-btn--on-dark { background: rgb(255 255 255 / .08); border-color: rgb(255 255 255 / .25); color: #fff; }
 .icon-btn--on-dark:hover { background: rgb(255 255 255 / .2); color: #fff; }
 
-/* Compact shortcuts */
-.dsc { padding-block: clamp(2.5rem, 6vw, 4rem) var(--s-6); }
-.dsc__title { font-size: var(--fs-lg); color: var(--text-muted); margin-block-end: var(--s-3); font-weight: 600; }
-.dsc ul { display: grid; border-block-start: 1px solid var(--line); }
-@media (min-width: 700px) { .dsc ul { grid-template-columns: repeat(2, 1fr); column-gap: var(--s-7); } }
-@media (min-width: 1000px) { .dsc ul { grid-template-columns: repeat(3, 1fr); } }
-.dsc a { display: flex; align-items: center; gap: var(--s-3); min-block-size: 52px; padding-block: .5rem; border-block-end: 1px solid var(--line); color: var(--ink-2); text-decoration: none; font-weight: 500;
-  transition: color var(--t-fast), padding var(--t-base) var(--ease); }
-.dsc a > i:first-child { inline-size: 1.5rem; text-align: center; color: var(--gold-600); }
-.dsc a span { flex: 1; }
-.dsc__go { color: var(--line-2); font-size: .8rem; transition: color var(--t-fast), transform var(--t-base) var(--ease); }
-.dsc a:hover { color: var(--emerald-800); padding-inline-start: .5rem; } .dsc a:hover .dsc__go { color: var(--gold-500); transform: translate(-3px, -3px); }
 .dlive { padding-block: var(--s-6) var(--s-8); }
 
 
@@ -524,7 +512,19 @@
 .blur { filter: none; } /* legacy hook kept for backwards compatibility */
 
 /* ---- Adhkar --------------------------------------------------------------- */
-.adkar-tabs { margin-block-end: var(--s-5); min-inline-size: 0; overscroll-behavior-inline: contain; }
+.adkar-tabs-wrap { margin-block-end: var(--s-5); min-inline-size: 0; }
+.tabs.adkar-tabs {
+  min-inline-size: 0;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--emerald-700) var(--sand-100);
+}
+.tabs.adkar-tabs::-webkit-scrollbar { display: block; height: 8px; }
+.adkar-tabs-hint {
+  margin-block-start: var(--s-2);
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+}
 @media (max-width: 639.98px) {
   .adkar-tabs .tab { padding-inline: 0.5rem; }
 }
@@ -654,14 +654,67 @@
 .prayer-skeleton { block-size: 118px; border-radius: var(--r-lg); }
 
 /* ---- Names of Allah ------------------------------------------------------- */
-.names-grid { display: grid; gap: var(--s-4); grid-template-columns: 1fr; }
+.names-grid {
+  display: grid;
+  gap: 1.75rem var(--s-3);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
 @media (min-width: 640px) { .names-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (min-width: 992px) { .names-grid { grid-template-columns: repeat(3, 1fr); } }
-.name-card { display: grid; gap: var(--s-3); padding: var(--s-5); align-content: start; }
-.name-card .card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
-.name-card .name { font-family: var(--font-quran); font-size: var(--fs-xl); color: var(--emerald-900); line-height: 1.5; }
-.name-card p { color: var(--ink-2); font-size: var(--fs-base); line-height: 1.9; }
-.name-skeleton { padding: var(--s-5); display: grid; gap: var(--s-2); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); }
+.name-card {
+  --name-heading-line-height: 1.3;
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--s-1);
+  padding: var(--s-4);
+  min-inline-size: 0;
+  overflow: visible;
+}
+.name-card .card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  min-block-size: calc(2 * var(--name-heading-line-height) * var(--fs-xl));
+}
+.name-card .name {
+  font-family: var(--font-quran);
+  font-size: var(--fs-xl);
+  color: var(--emerald-900);
+  line-height: var(--name-heading-line-height);
+  overflow-wrap: anywhere;
+}
+.name-card__meaning {
+  min-inline-size: 0;
+  color: var(--ink-2);
+  font-size: var(--fs-base);
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.name-card[data-expanded="false"] .name-card__meaning {
+  block-size: 5.4em;
+  overflow: hidden;
+}
+.name-card[data-expanded="false"][data-overflows="true"] .name-card__meaning {
+  mask-image: linear-gradient(to bottom, black 77%, transparent);
+}
+.name-card__toggle {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  margin-inline: auto;
+  transform: translateY(50%);
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: 50%;
+  color: var(--emerald-800);
+  font-size: var(--fs-sm);
+  box-shadow: var(--shadow-sm);
+}
+.name-card__toggle:active { transform: translateY(50%); }
+.name-skeleton { padding: var(--s-4); display: grid; gap: var(--s-2); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); }
 
 /* ---- FAQ (Q&A) ------------------------------------------------------------ */
 .faq { display: grid; gap: var(--s-3); }
@@ -870,13 +923,23 @@
 @media (min-width: 860px) { .contact-card { grid-template-columns: 1.1fr 0.9fr; } }
 .contact-form { display: grid; gap: var(--s-4); padding: clamp(1.25rem, 4vw, 2.5rem); align-content: start; }
 .contact-art {
-  display: none;
-  place-items: center;
-  padding: var(--s-5);
-  background: var(--pattern-star), linear-gradient(135deg, var(--emerald-800), var(--emerald-950));
+  position: relative;
+  order: -1;
+  block-size: clamp(8rem, 30vw, 13rem);
+  min-inline-size: 0;
+  background: var(--emerald-950);
 }
-@media (min-width: 860px) { .contact-art { display: grid; } }
-.contact-art img { max-inline-size: 360px; border-radius: var(--r-lg); }
+@media (min-width: 860px) {
+  .contact-art { order: 0; block-size: auto; }
+}
+.contact-art img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
 
 @media print {
   .site-header, .bottom-nav, .site-footer, .scrollTop, .drawer, .drawer-backdrop, .toast-region { display: none !important; }

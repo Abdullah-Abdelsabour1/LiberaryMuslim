@@ -1,7 +1,50 @@
+import { useEffect, useId, useRef, useState } from 'react'
 import { PageHead } from '@/shared/PageHead'
 import { useDivineNames } from '@/shared/worshipContent'
-import { Search, useFilter } from '@/shared/ui'
-import { fmt } from '@/shared/ui'
+import { Search, fmt, useFilter } from '@/shared/ui'
+
+function NameCard({ id, name, text }: { id: number; name: string; text: string }) {
+  const meaning = useRef<HTMLParagraphElement>(null)
+  const meaningId = useId()
+  const [expanded, setExpanded] = useState(false)
+  const [overflows, setOverflows] = useState(false)
+
+  useEffect(() => {
+    const paragraph = meaning.current
+    if (!paragraph) return
+    const observer = new ResizeObserver(() => {
+      const lineHeight = parseFloat(getComputedStyle(paragraph).lineHeight)
+      setOverflows(paragraph.scrollHeight > 3 * lineHeight + 1)
+    })
+    observer.observe(paragraph)
+    return () => observer.disconnect()
+  }, [])
+
+  return (
+    <article className="name-card card" data-expanded={expanded} data-overflows={overflows}>
+      <div className="card-head">
+        <h3 className="name">{name}</h3>
+        <span className="star-badge card_id">{fmt(id)}</span>
+      </div>
+      <div className="name-card__meaning" id={meaningId}>
+        <p ref={meaning}>{text}</p>
+      </div>
+      {(overflows || expanded) && (
+        <button
+          type="button"
+          className="name-card__toggle icon-btn"
+          aria-label={(expanded ? 'طي شرح ' : 'عرض الشرح الكامل لـ ') + name}
+          aria-controls={meaningId}
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+        >
+          <i className={'fa-solid ' + (expanded ? 'fa-chevron-up' : 'fa-chevron-down')} aria-hidden="true" />
+        </button>
+      )}
+    </article>
+  )
+}
+
 export default function Names() {
   const result = useDivineNames()
   const filter = useFilter(result.data ?? [], (x) => x.name + ' ' + fmt(x.id) + ' ' + x.text)
@@ -76,13 +119,7 @@ export default function Names() {
             </>
           ) : (
             filter.items.map((x) => (
-              <article key={x.id + '-' + x.name} className="name-card card">
-                <div className="card-head">
-                  <h3 className="name">{x.name}</h3>
-                  <span className="star-badge card_id">{fmt(x.id)}</span>
-                </div>
-                <p>{x.text}</p>
-              </article>
+              <NameCard key={x.id + '-' + x.name} {...x} />
             ))
           )}
         </div>

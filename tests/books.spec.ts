@@ -177,3 +177,16 @@ test('shows the rate limit and retries the same request', async ({ page }) => {
   await page.getByRole('button', { name: 'إعادة المحاولة' }).click()
   await expect(page.getByRole('heading', { name: 'لا توجد كتب مطابقة في هذه الصفحة' })).toBeVisible()
 })
+
+test('distinguishes a broken deployment route from a missing book', async ({ page }) => {
+  await page.route('**/api/books?**', (route) =>
+    new URL(route.request().url()).searchParams.get('id')
+      ? route.fulfill({ status: 404, json: { error: 'notFound' } })
+      : route.fulfill({ status: 500, contentType: 'text/plain', body: 'FUNCTION_INVOCATION_FAILED' }),
+  )
+  await page.goto('/books')
+  await expect(page.getByText('خدمة الكتب غير متاحة على خادم الموقع حاليًا.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'إعادة المحاولة' })).toBeVisible()
+  await page.goto('/books/111')
+  await expect(page.getByText('هذا الكتاب غير متاح حاليًا.')).toBeVisible()
+})

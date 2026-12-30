@@ -1,10 +1,16 @@
 import { library } from '@/shared/api'
 
-export const tafsirEditions = {
+const legacyTafsirEditions = {
   sa3dy: { label: 'تفسير السعدي', bookId: 3 },
   qortby: { label: 'تفسير القرطبي', bookId: 366 },
   waseet: { label: 'تفسير الوسيط', bookId: 321 },
   Ibnkather: { label: 'تفسير ابن كثير', bookId: 136 },
+}
+
+export const tafsirEditions = {
+  ...legacyTafsirEditions,
+  muyassar: { label: 'التفسير الميسر', bookId: 2012 },
+  mukhtasar: { label: 'المختصر في تفسير القرآن الكريم', bookId: 2003 },
 }
 
 export type TafsirEdition = keyof typeof tafsirEditions
@@ -19,3 +25,6 @@ export const interpretationConfig = {
   timeout: 7000,
   nextAyahDelay: 500,
 } as const
+
+export const availableTafsirEditions =
+  interpretationConfig.provider === 'legacy' ? legacyTafsirEditions : tafsirEditions

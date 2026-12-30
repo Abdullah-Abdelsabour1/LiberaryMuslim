@@ -120,16 +120,20 @@ export function BookPdfSkeleton() {
 
 export function BookError({ error, retry }: { error: unknown; retry: () => void }) {
   const status = error instanceof BooksApiError ? error.status : undefined
+  const reason = error instanceof BooksApiError ? error.reason : undefined
+  const missing = status === 404 && reason === 'notFound'
   return (
     <div className="empty empty--error" role="status">
       <p>
         {status === 429
           ? 'بلغت خدمة الكتب حد الطلبات. حاول مرة أخرى بعد قليل.'
-          : status === 404
+          : missing
             ? 'هذا الكتاب غير متاح حاليًا.'
-            : 'تعذّر الاتصال بمصدر الكتب.'}
+            : reason === 'apiUnavailable'
+              ? 'خدمة الكتب غير متاحة على خادم الموقع حاليًا.'
+              : 'تعذّر الاتصال بمصدر الكتب.'}
       </p>
-      {status !== 404 && (
+      {!missing && (
         <button type="button" className="btn btn--secondary" onClick={retry}>
           إعادة المحاولة
         </button>

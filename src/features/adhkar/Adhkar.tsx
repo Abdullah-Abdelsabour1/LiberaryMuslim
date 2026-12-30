@@ -1,5 +1,5 @@
 import { PageHead } from '@/shared/PageHead'
-import { useState, useRef } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { useAdhkar } from '@/shared/worshipContent'
 import { copy, share, fmt, variable } from '@/shared/ui'
 import { tafqit } from './tafqit.js'
@@ -23,8 +23,20 @@ export default function Adhkar() {
   const [tab, setTab] = useState<Category['key']>(dailyTabs[0].key),
     [counts, setCounts] = useState<Record<number, number>>({})
   const refs = useRef<(HTMLButtonElement | null)[]>([])
+  const tablist = useRef<HTMLDivElement>(null)
+  const [hasOverflow, setHasOverflow] = useState(false)
   const tabs = [...dailyTabs, ...additionalTabs.filter(({ key }) => data?.[key]?.length)]
   const active = tabs.find(({ key }) => key === tab) ?? dailyTabs[0]
+  useEffect(() => {
+    const list = tablist.current
+    if (!list) return
+    const observer = new ResizeObserver(() => setHasOverflow(list.scrollWidth > list.clientWidth))
+    observer.observe(list)
+    for (const button of refs.current.slice(0, tabs.length)) {
+      if (button) observer.observe(button)
+    }
+    return () => observer.disconnect()
+  }, [tabs.length])
   function choose(i: number) {
     const next = tabs[i].key
     if (data && next !== active.key) {
@@ -44,43 +56,56 @@ export default function Adhkar() {
         description="اختر التصنيف المناسب، واضغط على العدّاد لتتبع عدد مرات الذكر."
       />
       <section className="section section--tight container container--narrow athkar">
-        <div className="tabs adkar-tabs" role="tablist" aria-label="تصنيفات الأذكار">
-          {tabs.map((t, i) => (
-            <button
-              type="button"
-              key={t.id}
-              role="tab"
-              className="tab"
-              ref={(el) => {
-                refs.current[i] = el
-              }}
-              id={t.id}
-              data-name={t.name}
-              aria-selected={t.key === active.key}
-              aria-controls="adkarPanel"
-              tabIndex={t.key === active.key ? 0 : -1}
-              onClick={() => choose(i)}
-              onKeyDown={(e) => {
-                const target: Record<string, number> = {
-                  ArrowLeft: (i + 1) % tabs.length,
-                  ArrowRight: (i + tabs.length - 1) % tabs.length,
-                  Home: 0,
-                  End: tabs.length - 1,
-                }
-                if (target[e.key] != null) {
-                  e.preventDefault()
-                  choose(target[e.key])
-                  refs.current[target[e.key]]?.focus()
-                }
-              }}
-            >
-              <i className={t.icon} aria-hidden="true" />
-              <span>{t.name}</span>
-              <span className="tab__count" data-count-for={t.id}>
-                {data && fmt(data[t.key]?.length ?? 0)}
-              </span>
-            </button>
-          ))}
+        <div className="adkar-tabs-wrap">
+          <div
+            className="tabs adkar-tabs"
+            role="tablist"
+            aria-label="تصنيفات الأذكار"
+            aria-describedby={hasOverflow ? 'adkar-tabs-hint' : undefined}
+            ref={tablist}
+          >
+            {tabs.map((t, i) => (
+              <button
+                type="button"
+                key={t.id}
+                role="tab"
+                className="tab"
+                ref={(el) => {
+                  refs.current[i] = el
+                }}
+                id={t.id}
+                data-name={t.name}
+                aria-selected={t.key === active.key}
+                aria-controls="adkarPanel"
+                tabIndex={t.key === active.key ? 0 : -1}
+                onClick={() => choose(i)}
+                onKeyDown={(e) => {
+                  const target: Record<string, number> = {
+                    ArrowLeft: (i + 1) % tabs.length,
+                    ArrowRight: (i + tabs.length - 1) % tabs.length,
+                    Home: 0,
+                    End: tabs.length - 1,
+                  }
+                  if (target[e.key] != null) {
+                    e.preventDefault()
+                    choose(target[e.key])
+                    refs.current[target[e.key]]?.focus()
+                  }
+                }}
+              >
+                <i className={t.icon} aria-hidden="true" />
+                <span>{t.name}</span>
+                <span className="tab__count" data-count-for={t.id}>
+                  {data && fmt(data[t.key]?.length ?? 0)}
+                </span>
+              </button>
+            ))}
+          </div>
+          {hasOverflow && (
+            <p id="adkar-tabs-hint" className="adkar-tabs-hint">
+              مرّر أفقيًا لعرض باقي التصنيفات
+            </p>
+          )}
         </div>
         <div id="adkarPanel" role="tabpanel" aria-labelledby={active.id}>
           <div className="adkar-panel__head">

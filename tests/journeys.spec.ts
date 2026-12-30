@@ -13,7 +13,6 @@ const mocks: Record<string, string> = {
   '/surah': 'surah',
   '/Ibnkather/': 'Ibnkather',
   '/NameOfAllah/': 'NameOfAllah',
-  '/NameOfAllah@': 'NameOfAllah',
   '/reciters?': 'reader',
   '/suwar': 'suwar',
 }
@@ -169,9 +168,13 @@ test('counter restored across reload, cancel and confirm, custom edit and deleti
     ),
   )
   await page.reload()
-  const tap = page.getByRole('button', { name: /اضغط للتسبيح/ })
+  const tap = page.locator('#tsTap')
   await expect(tap).toContainText('32')
   await tap.click()
+  await expect(tap).toBeDisabled()
+  await tap.press('Enter')
+  await tap.press('Space')
+  await expect(page.locator('#tsCount')).toHaveText('33')
   await page.reload()
   await expect(tap).toContainText('33')
   const reset = page.getByRole('button', { name: 'إعادة ضبط العدّاد' })
@@ -190,6 +193,23 @@ test('counter restored across reload, cancel and confirm, custom edit and deleti
   await page.getByRole('button', { name: 'حذف: اختبار ٢' }).click()
   await page.getByRole('button', { name: 'حذف', exact: true }).click()
   await expect(page.getByText('لم تضف أذكاراً مخصصة بعد.')).toBeVisible()
+})
+test('counter caps legacy progress when displaying a smaller goal', async ({ page }) => {
+  await page.goto('/tasbih')
+  await page.evaluate(() =>
+    localStorage.setItem(
+      'tasbih-v1',
+      JSON.stringify({ selected: 'p1', goal: 33, counts: { p1: 35 }, custom: [] }),
+    ),
+  )
+  await page.reload()
+  const tap = page.locator('#tsTap')
+  await expect(tap).toBeDisabled()
+  await expect(page.locator('#tsCount')).toHaveText('33')
+  await page.getByRole('button', { name: '١٠٠', exact: true }).click()
+  await expect(page.locator('#tsCount')).toHaveText('35')
+  await tap.click()
+  await expect(page.locator('#tsCount')).toHaveText('36')
 })
 test('reading, tafsir keyboard and font storage', async ({ page }) => {
   await page.goto('/quran/surahs')
@@ -227,7 +247,8 @@ test('RTL tabs and counter', async ({ page }) => {
   const tablist = page.getByRole('tablist', { name: 'تصنيفات الأذكار' })
   const tabs = tablist.getByRole('tab')
   await expect(tabs).toHaveCount(8)
-  await expect(tablist).toHaveCSS('scrollbar-width', 'none')
+  await expect(tablist).toHaveCSS('scrollbar-width', 'thin')
+  await expect(page.getByText('مرّر أفقيًا لعرض باقي التصنيفات')).toBeVisible()
   expect(await tablist.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
   await tablist.hover()
@@ -407,6 +428,7 @@ test('audio mini player stays above mobile navigation and shares playback', asyn
   await expect(mini).toContainText('سورة الفاتحة')
   await page.getByRole('searchbox', { name: 'ابحث باسم السورة أو رقمها' }).clear()
   const list = page.getByRole('region', { name: 'قائمة أسماء السور' })
+  await expect(list).toHaveCSS('scrollbar-width', 'none')
   const search = page.getByRole('searchbox', { name: 'ابحث باسم السورة أو رقمها' })
   expect(await list.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true)
   await list.scrollIntoViewIfNeeded()
@@ -432,9 +454,63 @@ test('audio mini player stays above mobile navigation and shares playback', asyn
   }
   await expect(page.locator('audio')).toHaveCount(1)
 })
+test('corrects the duplicated ID for Al-Muntaqim while preserving both entries', async ({ page }) => {
+  const entries = [
+    { id: 91, name: 'الْمُنْتَقِمُ', text: 'شرح المنتقم من المصدر' },
+    { id: 91, name: 'المانع', text: 'شرح المانع من المصدر' },
+  ]
+  await page.route('**/NameOfAllah/', (route) =>
+    route.fulfill({ json: entries, headers: { 'access-control-allow-origin': '*' } }),
+  )
+  await page.goto('/names-of-allah')
+  const cards = page.locator('.name-card')
+  await expect(cards).toHaveCount(2)
+  await expect(cards.locator('.card_id')).toHaveText(['٨١', '٩١'])
+  await expect(cards.locator('h3')).toHaveText(entries.map(({ name }) => name))
+  await expect(cards.locator('p')).toHaveText(entries.map(({ text }) => text))
+})
+test('expands long name explanations without stretching other cards or covering the next row', async ({ page }) => {
+  const short = { id: 1, name: 'الرحمن', text: 'واسع الرحمة' }
+  const long = { id: 2, name: 'الرحيم', text: 'شرح معنى الاسم باللغة العربية. '.repeat(20).trim() }
+  await page.route('**/NameOfAllah/', (route) =>
+    route.fulfill({
+      json: [short, long, { ...short, id: 3, name: 'الملك' }, { ...short, id: 4, name: 'القدوس' }],
+      headers: { 'access-control-allow-origin': '*' },
+    }),
+  )
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 850 })
+    await page.goto('/names-of-allah')
+    const cards = page.locator('.name-card')
+    const longCard = cards.nth(1)
+    const nextRowCard = cards.nth(width === 320 ? 2 : 3)
+    const toggle = longCard.getByRole('button')
+    await expect(longCard).toHaveCSS('padding', '16px')
+    await expect(page.locator('.names-grid')).toHaveCSS('gap', '28px 12px')
+    await expect(toggle).toBeVisible()
+    await expect(cards.first().getByRole('button')).toHaveCount(0)
+    const closed = (await longCard.boundingBox())!
+    const collapsed = closed.height
+    const arrow = (await toggle.boundingBox())!
+    expect(collapsed).toBeLessThan(235)
+    expect((await cards.first().boundingBox())!.height).toBeCloseTo(collapsed)
+    expect(Math.abs(arrow.x + arrow.width / 2 - (closed.x + closed.width / 2))).toBeLessThan(2)
+    expect(Math.abs(arrow.y + arrow.height / 2 - (closed.y + closed.height))).toBeLessThan(2)
+    await toggle.press('Enter')
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    const open = (await longCard.boundingBox())!
+    expect(open.height).toBeGreaterThan(collapsed)
+    const openArrow = (await toggle.boundingBox())!
+    expect((await nextRowCard.boundingBox())!.y).toBeGreaterThan(openArrow.y + openArrow.height)
+    expect((await cards.first().boundingBox())!.height).toBeCloseTo(collapsed)
+    await expect(longCard.locator('p')).toHaveText(long.text)
+    expect(await longCard.locator('.name-card__meaning').evaluate((el) => el.scrollHeight <= el.clientHeight)).toBe(true)
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  }
+})
 test('retry failed data, no new errors', async ({ page }) => {
   await page.route(/\/NameOfAllah\//, (r) => r.fulfill({ status: 503 }), { times: 1 })
-  await page.route(/\/NameOfAllah@/, (r) => r.fulfill({ status: 503 }), { times: 1 })
   await page.goto('/names-of-allah')
   await page.getByRole('button', { name: 'إعادة المحاولة' }).click()
   await expect(page.locator('.name-card')).toHaveCount(3)
@@ -444,6 +520,9 @@ test('contact validation and simulated success', async ({ page }) => {
     r.fulfill({ status: 200, body: 'OK', headers: { 'access-control-allow-origin': '*' } }),
   )
   await page.goto('/contact')
+  const photo = page.locator('.contact-art img')
+  await expect(photo).toHaveAttribute('src', '/images/contact-library.webp')
+  await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(900)
   const send = page.getByRole('button', { name: 'إرسال' })
   await send.click()
   await expect(page.getByLabel('الاسم', { exact: true })).toBeFocused()
@@ -538,8 +617,9 @@ test('hash links and browser back restore the previous scroll position', async (
   await page.goto('/')
   await expect(page.locator('#dvText')).toHaveText(verse.data[0].text)
   await page.evaluate(() => document.fonts.ready)
-  await page.locator('a[href="/#shortcuts"]').first().click()
-  await expect(page).toHaveURL(/#shortcuts$/)
+  await expect(page.locator('#shortcuts, a[href="/#shortcuts"]')).toHaveCount(0)
+  await page.getByRole('navigation', { name: 'أقسام اليوم' }).getByRole('link', { name: 'إنجازي' }).click()
+  await expect(page).toHaveURL(/#progress$/)
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100)
   const before = await page.evaluate(() => window.scrollY)
   // Click the visible sticky header without Playwright's automatic scrollIntoView.
@@ -549,7 +629,7 @@ test('hash links and browser back restore the previous scroll position', async (
   await expect(page).toHaveURL(/\/books$/)
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
   await page.goBack()
-  await expect(page).toHaveURL(/#shortcuts$/)
+  await expect(page).toHaveURL(/#progress$/)
   await expect
     .poll(async () => Math.abs((await page.evaluate(() => window.scrollY)) - before))
     .toBeLessThan(12)

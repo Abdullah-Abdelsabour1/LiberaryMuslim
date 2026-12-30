@@ -57,7 +57,7 @@ export function useSection() {
       },
       { rootMargin: '-35% 0px -55% 0px' },
     )
-    for (const name of ['verse', 'challenge', 'quiz', 'habits', 'progress', 'shortcuts']) {
+    for (const name of ['verse', 'challenge', 'quiz', 'habits', 'progress']) {
       const el = document.getElementById(name)
       if (el) io.observe(el)
     }

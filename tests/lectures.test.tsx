@@ -104,6 +104,8 @@ it('distinguishes quota, invalid key, missing key, network failure and unavailab
   ] as const) {
     const response = await call(url, error === 'missingKey' ? '' : undefined)
     expect(response.status).toBe(status)
-    expect(await response.json()).toEqual({ error })
+    expect(await response.json()).toEqual(
+      error === 'missingKey' ? { error, variable: 'YOUTUBE_DATA_API_KEY' } : { error },
+    )
   }
 })

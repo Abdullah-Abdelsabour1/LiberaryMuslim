@@ -1,6 +1,6 @@
-import { lectureSchema, videoId, youtubeUrl } from '../src/features/lectures/model.ts'
-import { isLectureCategory, lectureCategories } from '../src/features/lectures/categories.ts'
-import { YoutubeError, youtube } from './youtubeApi.ts'
+import { lectureSchema, videoId, youtubeUrl } from '../src/features/lectures/model.js'
+import { isLectureCategory, lectureCategories } from '../src/features/lectures/categories.js'
+import { YoutubeError, youtube } from './youtubeApi.js'
 
 const playlistId = /^[\w-]{10,100}$/
 const channelId = /^UC[\w-]{22}$/
@@ -79,7 +79,7 @@ export async function handleYoutube(request: Request, env = process.env): Promis
   const params = new URL(request.url).searchParams
   const mode = params.get('mode') ?? 'feed'
   const key = env.YOUTUBE_DATA_API_KEY?.trim()
-  if (!key) return result({ error: 'missingKey' }, 503)
+  if (!key) return result({ error: 'missingKey', variable: 'YOUTUBE_DATA_API_KEY' }, 503)
   const channel = env.YOUTUBE_LECTURES_CHANNEL_ID?.trim() || defaultChannel
   if (!channelId.test(channel)) return result({ error: 'invalidChannel' }, 503)
   const token = params.get('pageToken') ?? ''

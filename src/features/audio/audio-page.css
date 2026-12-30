@@ -247,16 +247,17 @@
 
 .audio-track-scroll {
   min-inline-size: 0;
-  max-block-size: clamp(10rem, 42vh, 28rem);
-  max-block-size: clamp(10rem, 42svh, 28rem);
+  max-block-size: clamp(12rem, 49vh, 34rem);
+  max-block-size: clamp(12rem, 49svh, 34rem);
   overflow-y: auto;
-  scrollbar-gutter: stable;
-  scrollbar-color: var(--emerald-600) var(--surface-2);
+  scrollbar-width: none;
   scroll-padding-block: 0.375rem;
   padding: 0.375rem;
   border: 1px solid var(--line);
   border-radius: var(--r-md);
 }
+
+.audio-track-scroll::-webkit-scrollbar { display: none; }
 
 .audio-track {
   display: flex;

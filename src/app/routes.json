@@ -25,7 +25,7 @@
   },
   "developer": {
     "path": "features/contact/Developers",
-    "title": "نبذة عن المطورين | مكتبة المسلم",
+    "title": "نبذة عن المطور | مكتبة المسلم",
     "description": "تعرّف على مطوّر الموقع.",
     "active": "/developer",
     "more": true,

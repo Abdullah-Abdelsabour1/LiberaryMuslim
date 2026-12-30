@@ -266,20 +266,25 @@ table {
 .site-footer :focus-visible {
   outline-color: var(--gold-300);
 }
+:root {
+  scrollbar-width: thin;
+  scrollbar-color: var(--emerald-600) var(--sand-100);
+}
 ::-webkit-scrollbar {
-  inline-size: 10px;
-  block-size: 10px;
+  width: 10px;
+  height: 10px;
 }
 ::-webkit-scrollbar-track {
   background: var(--sand-100);
+  border-radius: var(--r-full);
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--line-2);
-  border-radius: 10px;
+  background: var(--emerald-600);
+  border-radius: var(--r-full);
   border: 2px solid var(--sand-100);
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--emerald-600);
+  background: var(--emerald-800);
 }
 
 .skip-link {

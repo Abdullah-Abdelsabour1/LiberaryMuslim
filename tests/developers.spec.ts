@@ -18,7 +18,7 @@ test('developer profile fits mobile, tablet and desktop and supports keyboard na
   await page.goto('/developer')
   const main = page.getByRole('main')
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
-  await expect(main.getByRole('heading', { name: 'تعرّف على المطورين' })).toBeVisible()
+  await expect(main.locator(':scope > .page-head').getByRole('heading', { name: 'تعرّف على المطور' })).toBeVisible()
   const card = main.getByRole('article', { name: 'عبدالله عبدالصبور علي' })
   await expect(card.getByText('Full stack developer')).toBeVisible()
   const image = card.getByRole('img', { name: /صورة المطوّر عبدالله عبدالصبور علي/ })
@@ -32,6 +32,12 @@ test('developer profile fits mobile, tablet and desktop and supports keyboard na
     const bounds = await image.boundingBox()
     expect(bounds).not.toBeNull()
     expect(Math.abs(bounds!.width - bounds!.height)).toBeLessThan(1)
+    await image.click()
+    const modal = card.getByRole('dialog')
+    await expect(modal).toBeVisible()
+    expect(await modal.getByRole('img').boundingBox()).toEqual(await modal.boundingBox())
+    await page.mouse.click(8, 8)
+    await expect(modal).toBeHidden()
   }
 
   expect(
@@ -39,6 +45,24 @@ test('developer profile fits mobile, tablet and desktop and supports keyboard na
   ).toEqual([])
 
   await main.getByRole('link', { name: 'الرئيسية', exact: true }).focus()
+  await page.keyboard.press('Tab')
+  const zoom = card.getByRole('button', { name: /تكبير صورة/ })
+  await expect(zoom).toBeFocused()
+  const portraitWidth = (await image.boundingBox())!.width
+  await page.keyboard.press('Enter')
+  const preview = card.getByRole('dialog')
+  await expect(preview).toBeVisible()
+  await expect(preview.getByRole('button')).toHaveCount(0)
+  expect((await preview.getByRole('img').boundingBox())!.width).toBeGreaterThan(portraitWidth)
+  await preview.getByRole('img').click()
+  await expect(preview).toBeVisible()
+  await page.mouse.click(8, 8)
+  await expect(preview).toBeHidden()
+  await expect(zoom).toBeFocused()
+  await zoom.press('Enter')
+  await page.keyboard.press('Escape')
+  await expect(preview).toBeHidden()
+  await expect(zoom).toBeFocused()
   for (const [label, href] of socialLinks) {
     await page.keyboard.press('Tab')
     const link = card.getByRole('link', { name: label, exact: true })

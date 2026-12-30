@@ -609,9 +609,6 @@ export default function Home() {
             <Link to="#progress" aria-current={active === 'progress' ? true : undefined}>
               إنجازي
             </Link>
-            <Link to="#shortcuts" aria-current={active === 'shortcuts' ? true : undefined}>
-              اختصارات
-            </Link>
           </nav>
         </div>
         <Verse number={number} day={day} commit={commit} ready={ready} />
@@ -625,103 +622,6 @@ export default function Home() {
         </section>
         <Reminder number={number} />
       </div>
-      <section className="dsc container" id="shortcuts" aria-labelledby="dscTitle">
-        <h2 id="dscTitle" className="dsc__title">
-          اختصارات سريعة
-        </h2>
-        <ul className="list-reset">
-          <li>
-            <Link to="/quran">
-              <i className="fa-solid fa-book-quran" aria-hidden="true"></i>
-              <span>القرآن الكريم</span>
-              <i className="fa-solid fa-arrow-up-left dsc__go" aria-hidden="true"></i>
-            </Link>
-          </li>
-          <li>
-            <Link to="/quran/listen">
-              <i className="fa-solid fa-headphones" aria-hidden="true"></i>
-              <span>استماع للقرآن</span>
-              <i className="fa-solid fa-arrow-up-left dsc__go" aria-hidden="true"></i>
-            </Link>
-          </li>
-          <li>
-            <Link to="/quran/surahs">
-              <i className="fa-solid fa-book-open" aria-hidden="true"></i>
-              <span>المصحف والتفسير</span>
-              <i className="fa-solid fa-arrow-up-left dsc__go" aria-hidden="true"></i>
-            </Link>
-          </li>
-          <li>
-            <Link to="/adhkar">
-              <i className="fa-solid fa-hands-praying" aria-hidden="true"></i>
-              <span>الأذكار</span>
-              <i className="fa-solid fa-arrow-up-left dsc__go" aria-hidden="true"></i>
-            </Link>
-          </li>
-          <li>
-            <Link to="/prayer-times">
-              <i className="fa-solid fa-clock" aria-hidden="true"></i>
-              <span>مواقيت الصلاة</span>
-              <i className="fa-solid fa-arrow-up-left dsc__go" aria-hidden="true"></i>
-            </Link>
-          </li>
-          <li>
-            <Link to="/qibla">
-              <i className="fa-regular fa-compass" aria-hidden="true"></i>
-              <span>اتجاه القبلة</span>
-              <i className="fa-solid fa-arrow-up-left dsc__go" aria-hidden="true"></i>
-            </Link>
-          </li>
-          <li>
-            <Link to="/tasbih">
-              <i className="fa-solid fa-circle-dot" aria-hidden="true"></i>
-              <span>السبحة الإلكترونية</span>
-              <i className="fa-solid fa-arrow-up-left dsc__go" aria-hidden="true"></i>
-            </Link>
-          </li>
-          <li>
-            <Link to="/lectures">
-              <i className="fa-solid fa-video" aria-hidden="true"></i>
-              <span>المحاضرات</span>
-              <i className="fa-solid fa-arrow-up-left dsc__go" aria-hidden="true"></i>
-            </Link>
-          </li>
-          <li>
-            <Link to="/books">
-              <i className="fa-solid fa-book" aria-hidden="true"></i>
-              <span>الكتب</span>
-              <i className="fa-solid fa-arrow-up-left dsc__go" aria-hidden="true"></i>
-            </Link>
-          </li>
-          <li>
-            <Link to="/names-of-allah">
-              <i className="fa-solid fa-star-and-crescent" aria-hidden="true"></i>
-              <span>أسماء الله الحسنى</span>
-              <i className="fa-solid fa-arrow-up-left dsc__go" aria-hidden="true"></i>
-            </Link>
-          </li>
-          <li>
-            <Link to="/quran/plan">
-              <i className="fa-solid fa-calendar-check" aria-hidden="true"></i>
-              <span>خطة ختم القرآن</span>
-              <i className="fa-solid fa-arrow-up-left dsc__go" aria-hidden="true"></i>
-            </Link>
-          </li>
-          <li>
-            <Link to="/questions">
-              <i className="fa-solid fa-circle-question" aria-hidden="true"></i>
-              <span>سؤال وجواب</span>
-              <i className="fa-solid fa-arrow-up-left dsc__go" aria-hidden="true"></i>
-            </Link>
-          </li>
-          <li>
-            <Link to="/hadith">
-              <i className="fa-solid fa-scroll" aria-hidden="true"></i>
-              <span>الأحاديث</span>
-            </Link>
-          </li>
-        </ul>
-      </section>
       <Live />
     </main>
   )

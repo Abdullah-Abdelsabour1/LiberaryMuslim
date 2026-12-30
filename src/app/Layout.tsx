@@ -39,7 +39,7 @@ const groups = [
     title: 'عن الموقع',
     links: [
       { href: '/contact', icon: 'fa-solid fa-envelope', name: 'تواصل معنا', badge: '' },
-      { href: '/developer', icon: 'fa-solid fa-code', name: 'نبذة عن المطورين', badge: '' },
+      { href: '/developer', icon: 'fa-solid fa-code', name: 'نبذة عن المطور', badge: '' },
     ],
   },
 ]
@@ -292,7 +292,7 @@ export function Layout({ active, more, children }: { active: string; more: boole
                 <Link to="/contact">تواصل معنا</Link>
               </li>
               <li>
-                <Link to="/developer">نبذة عن المطورين</Link>
+                <Link to="/developer">نبذة عن المطور</Link>
               </li>
             </ul>
           </nav>

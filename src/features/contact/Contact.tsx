@@ -122,7 +122,7 @@ export default function Contact() {
             </button>
           </form>
           <div className="contact-art" aria-hidden="true">
-            <img src="/images/contactUS (2).png" alt="" width="500" height="500" loading="lazy" />
+            <img src="/images/contact-library.webp" alt="" width="900" height="900" decoding="async" />
           </div>
         </div>
       </section>

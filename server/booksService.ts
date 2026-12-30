@@ -5,13 +5,15 @@ import {
   type Book,
   type BookCategory,
   type BookPage,
-} from '../src/features/books/bookCatalog.ts'
+} from '../src/features/books/bookCatalog.js'
 
 // IslamHouse publishes this identifier as part of its public API examples.
 const publicCatalog = 'paV29H2gm56kvLPy'
 const batch = 12
 const searchBatch = 50
 const cacheLifetime = 5 * 60_000
+const cacheHeaders = { 'Cache-Control': 'public, max-age=60, s-maxage=300' }
+const errorHeaders = { 'Cache-Control': 'no-store' }
 const optionalText = z.string().nullish()
 const itemSchema = z.object({
   id: z.int().positive(),
@@ -159,7 +161,10 @@ async function cached(key: string, fetchResult: () => Promise<CatalogResult>) {
 
 export async function handleBooks(request: Request) {
   if (request.method !== 'GET')
-    return Response.json({ error: 'methodNotAllowed' }, { status: 405, headers: { Allow: 'GET' } })
+    return Response.json(
+      { error: 'methodNotAllowed' },
+      { status: 405, headers: { ...errorHeaders, Allow: 'GET' } },
+    )
   const params = new URL(request.url).searchParams
   const id = params.get('id')
   const category = params.get('category') ?? 'All'
@@ -173,10 +178,10 @@ export async function handleBooks(request: Request) {
     page < 1 ||
     page > 1000
   ) {
-    return Response.json({ error: 'invalidRequest' }, { status: 400 })
+    return Response.json({ error: 'invalidRequest' }, { status: 400, headers: errorHeaders })
   }
   try {
-    if (id) return Response.json(await cached('book:' + id, () => getBook(id)))
+    if (id) return Response.json(await cached('book:' + id, () => getBook(id)), { headers: cacheHeaders })
     const result = (await cached(JSON.stringify([category, page, Boolean(query)]), () =>
       getPage(category as BookCategory, page, Boolean(query)),
     )) as BookPage
@@ -187,11 +192,11 @@ export async function handleBooks(request: Request) {
           return words.every((word) => haystack.includes(word))
         })
       : result.items
-    return Response.json({ items, pages: result.pages })
+    return Response.json({ items, pages: result.pages }, { headers: query ? errorHeaders : cacheHeaders })
   } catch (error) {
     const status = error instanceof BooksError && [404, 429].includes(error.status) ? error.status : 502
-    const headers =
-      error instanceof BooksError && error.retryAfter ? { 'Retry-After': error.retryAfter } : undefined
+    const headers = new Headers(errorHeaders)
+    if (error instanceof BooksError && error.retryAfter) headers.set('Retry-After', error.retryAfter)
     return Response.json(
       { error: status === 429 ? 'rateLimited' : status === 404 ? 'notFound' : 'sourceUnavailable' },
       { status, headers },

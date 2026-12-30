@@ -4,7 +4,7 @@ import { Link, useSearchParams } from 'react-router'
 import { read, save, useInitial, useClient } from '@/shared/storage'
 import { fmt, variable, useModal } from '@/shared/ui'
 import { chapter, type Chapter } from './schema'
-import { tafsirEditions, type TafsirEdition } from './interpretationConfig'
+import { availableTafsirEditions, type TafsirEdition } from './interpretationConfig'
 import type { InterpretationAddress } from './interpretationApi'
 import { useInterpretation } from './useInterpretation'
 function normAr(s: string) {
@@ -306,7 +306,7 @@ export default function Reader() {
                 setPrefetchNext(false)
               }}
             >
-              {Object.entries(tafsirEditions).map(([value, tafsir]) => (
+              {Object.entries(availableTafsirEditions).map(([value, tafsir]) => (
                 <option key={value} value={value}>
                   {tafsir.label}
                 </option>

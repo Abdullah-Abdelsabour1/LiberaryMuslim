@@ -65,7 +65,8 @@ export function CatalogState({
   if (pending) return <p role="status">جارٍ تحميل المحاضرات…</p>
   if (!error) return null
   const messages: Record<string, string> = {
-    missingKey: 'خدمة المحاضرات تحتاج إلى تهيئة مفتاح YouTube على الخادم.',
+    missingKey: 'متغير YOUTUBE_DATA_API_KEY غير موجود أو فارغ على الخادم. أضفه في إعدادات بيئة النشر.',
+    serviceUnavailable: 'تعذّر تشغيل خدمة المحاضرات على خادم الموقع. راجع سجلات وظيفة /api/youtube.',
     invalidKey: 'تعذّر استخدام مفتاح YouTube. راجع إعدادات المفتاح وتفعيل الخدمة.',
     invalidChannel: 'معرّف قناة المحاضرات في إعدادات الخادم غير صالح.',
     quotaExceeded: 'استُنفدت حصة طلبات YouTube. حاول لاحقًا.',

@@ -119,6 +119,11 @@ test('does not apply superseded tafsir responses when switching edition or surah
     release()
   }
 
+  await dialog.getByLabel('اختر التفسير').selectOption({ label: 'التفسير الميسر' })
+  await expect(dialog.locator('.content')).toHaveText('تفسير 2012 الآية 1:1')
+  await dialog.getByLabel('اختر التفسير').selectOption({ label: 'المختصر في تفسير القرآن الكريم' })
+  await expect(dialog.locator('.content')).toHaveText('تفسير 2003 الآية 1:1')
+
   await page.keyboard.press('Escape')
   await page.getByRole('link', { name: 'السورة التالية' }).click()
   await expect(page).toHaveURL(/id=2$/)

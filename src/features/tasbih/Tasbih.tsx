@@ -178,12 +178,13 @@ export default function Tasbih() {
               className="tasbih__btn"
               id="tsTap"
               aria-describedby="tsStatus"
+              aria-disabled={n >= goal}
               onClick={(e) => tap(e.currentTarget)}
             >
               <span className="tasbih__num num" id="tsCount">
                 {n}
               </span>
-              <span className="tasbih__hint">اضغط للتسبيح</span>
+              <span className="tasbih__hint">{n >= goal ? 'تم بلوغ الهدف' : 'اضغط للتسبيح'}</span>
             </button>
           </div>
           <div className="tasbih__meta">
@@ -200,9 +201,7 @@ export default function Tasbih() {
             </div>
             <p className="tasbih__status" id="tsStatus" role="status" aria-live="polite">
               {n >= goal
-                ? n === goal
-                  ? 'ما شاء الله، أتممت الهدف: ' + fmt(goal)
-                  : 'تجاوزت الهدف (' + fmt(goal) + ') — ' + fmt(n - goal) + ' زيادة'
+                ? 'ما شاء الله، أتممت الهدف: ' + fmt(goal)
                 : fmt(n) + ' من ' + fmt(goal) + ' — ' + fmt(pct) + '٪'}
             </p>
           </div>
