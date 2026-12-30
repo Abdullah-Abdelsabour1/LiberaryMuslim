@@ -41,10 +41,30 @@ test.beforeEach(async ({ page }) => {
   await page.route('https://i.ytimg.com/**', (route) =>
     route.fulfill({ body: pixel, contentType: 'image/gif' }),
   )
+  await page.route('https://www.youtube.com/embed/**', (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<button>Play</button>' }),
+  )
   await page.route('https://www.youtube.com/iframe_api', (route) =>
     route.fulfill({
       contentType: 'application/javascript',
-      body: "window.YT={Player:class { constructor(mount, config) { this.config=config; this.time=config.playerVars.start || 0; this.frame=document.createElement('iframe'); mount.replaceWith(this.frame); window.testPlayer=this; queueMicrotask(()=>config.events.onReady({target:this})); } getIframe(){return this.frame} getCurrentTime(){return this.time} getDuration(){return 240} seekTo(time){this.time=time} destroy(){this.frame.remove();window.testDestroyed=true} }};window.onYouTubeIframeAPIReady();",
+      body: `
+        window.YT = {
+          Player: class {
+            constructor(frame, config) {
+              this.frame = frame
+              this.config = config
+              this.time = Number(new URL(frame.src).searchParams.get('start'))
+              window.testPlayer = this
+              queueMicrotask(() => config.events.onReady({ target: this }))
+            }
+            getCurrentTime() { return this.time }
+            getDuration() { return 240 }
+            seekTo(time) { this.time = time }
+            destroy() { this.frame.remove(); window.testDestroyed = true }
+          }
+        }
+        window.onYouTubeIframeAPIReady()
+      `,
     }),
   )
 })
@@ -153,13 +173,34 @@ test('official SDK integration, saved lists, notes, continue watching and errors
   await page.goto('/lectures/watch/' + first.id)
   const main = page.locator('main')
   await expect(main.getByRole('heading', { name: first.title })).toBeVisible()
-  await expect(main.locator('iframe')).toHaveCount(0)
+  const frame = main.locator('iframe')
+  await expect(frame).toHaveCount(1)
+  await expect(frame).toHaveAttribute('src', /youtube\.com\/embed\/abcdefghijk\?/)
+  await expect(frame).toHaveAttribute('src', /autoplay=0/)
+  await expect(frame).toHaveAttribute('src', /playsinline=1/)
   await expect(main.getByRole('button', { name: 'ملاحظاتي' })).toHaveAttribute('aria-expanded', 'false')
   await main.locator('summary').first().click()
+  const choices = main.locator('.lecture-save__choices')
+  for (const width of [320, 360, 390, 430, 768, 1440]) {
+    await page.setViewportSize({ width, height: 850 })
+    const bounds = (await choices.boundingBox())!
+    expect(bounds.x).toBeGreaterThanOrEqual(0)
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(width)
+  }
   await main.getByRole('button', { name: 'المفضلة', exact: true }).click()
   await main.getByRole('button', { name: 'شاهد لاحقًا', exact: true }).click()
-  await main.getByRole('button', { name: 'تحميل المشغّل' }).click()
-  await expect(main.locator('iframe[title*="YouTube"]')).toBeVisible()
+  await main.locator('summary').first().click()
+  await frame.contentFrame().getByRole('button', { name: 'Play' }).click()
+  for (const width of [320, 360, 390, 430, 768, 1440]) {
+    await page.setViewportSize({ width, height: 850 })
+    const stage = main.locator('.lecture-player__stage')
+    const iframe = stage.locator('iframe')
+    const frame = (await iframe.boundingBox())!
+    expect(frame).toEqual(await stage.boundingBox())
+    expect(frame.x).toBeGreaterThanOrEqual(0)
+    expect(frame.x + frame.width).toBeLessThanOrEqual(width)
+    expect(frame.width / frame.height).toBeCloseTo(16 / 9, 2)
+  }
   await page.evaluate(() => {
     const player = Reflect.get(window, 'testPlayer')
     player.time = 30
@@ -187,7 +228,8 @@ test('official SDK integration, saved lists, notes, continue watching and errors
   await expect(main.getByText('3:30')).toBeVisible()
   await main.getByRole('link', { name: 'استكمال المشاهدة' }).click()
   await expect(main.locator('iframe[title*="YouTube"]')).toBeVisible()
-  expect(await page.evaluate(() => Reflect.get(window, 'testPlayer').config.playerVars.start)).toBe(30)
+  await expect(frame).toHaveAttribute('src', /start=30/)
+  await expect(frame).toHaveAttribute('src', /autoplay=1/)
   await main.getByRole('button', { name: 'ملاحظاتي' }).click()
   await expect(main.getByLabel('نص الملاحظة')).toHaveValue('ملاحظة شخصية <strong>كنص</strong>')
   await main.getByRole('link', { name: 'أكمل المشاهدة' }).click()
@@ -197,6 +239,40 @@ test('official SDK integration, saved lists, notes, continue watching and errors
   await page.reload()
   await main.getByRole('link', { name: 'المحفوظات' }).click()
   await expect(main.getByText('لا توجد محاضرات في هذه القائمة.')).toBeVisible()
+})
+
+test('keeps the native player usable when the SDK fails and retries controls', async ({ page }) => {
+  await page.route('https://www.youtube.com/iframe_api', (route) => route.abort(), { times: 1 })
+  await page.goto('/lectures/watch/' + first.id)
+  const main = page.locator('main')
+  await expect(main.getByRole('alert')).toContainText('تعذّر الاتصال بأدوات المشغّل')
+  await expect(main.locator('iframe')).toBeVisible()
+  await main.getByRole('button', { name: 'إعادة محاولة التشغيل' }).click()
+  await expect(main.getByRole('alert')).toHaveCount(0)
+  await expect.poll(() => page.evaluate(() => !!Reflect.get(window, 'testPlayer'))).toBe(true)
+  await expect(main.locator('iframe')).toHaveCount(1)
+})
+
+test('opens notes before long descriptions and saves them on small screens', async ({ page }) => {
+  await page.route('**/api/youtube?mode=video**', (route) =>
+    route.fulfill({ json: { ...first, description: 'تفاصيل المحاضرة '.repeat(250) } }),
+  )
+  await page.addInitScript(() => Object.defineProperty(crypto, 'randomUUID', { value: undefined }))
+  for (const width of [320, 360, 390, 430]) {
+    await page.setViewportSize({ width, height: 740 })
+    await page.goto('/lectures/watch/' + first.id)
+    const toggle = page.getByRole('button', { name: 'ملاحظاتي' })
+    await toggle.click()
+    const input = page.getByLabel('ملاحظة جديدة')
+    await expect(input).toBeInViewport({ ratio: 1 })
+    await input.fill('ملاحظة قصيرة')
+    await page.getByRole('button', { name: 'إضافة ملاحظة' }).click()
+    await expect(page.getByLabel('نص الملاحظة')).toHaveValue('ملاحظة قصيرة')
+    await toggle.click()
+    await toggle.click()
+    await expect(page.getByLabel('نص الملاحظة')).toHaveValue('ملاحظة قصيرة')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+  }
 })
 
 test('shows YouTube failure without substituting videos', async ({ page }) => {

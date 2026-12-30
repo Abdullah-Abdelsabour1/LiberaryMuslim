@@ -128,22 +128,23 @@ export function SaveActions({ id }: { id: string }) {
 }
 
 export function VideoPoster({ item, eager = false }: { item: LectureSummary; eager?: boolean }) {
-  const [failed, setFailed] = useState('')
-  const image = item.thumbnail
+  const [failed, setFailed] = useState<string[]>([])
+  const fallback = `https://i.ytimg.com/vi/${item.id}/hqdefault.jpg`
+  const image = [item.thumbnail, fallback].find((url) => url && !failed.includes(url))
   return (
     <div className="lecture-poster">
-      {image && failed !== image && (
+      {image ? (
         <img
+          key={image}
           src={image}
           alt=""
           width="320"
           height="180"
           loading={eager ? 'eager' : 'lazy'}
           decoding="async"
-          onError={() => setFailed(image)}
+          onError={() => setFailed((previous) => [...previous, image])}
         />
-      )}
-      {(!image || failed === image) && <i className="fa-solid fa-video" aria-hidden="true" />}
+      ) : <i className="fa-solid fa-video" aria-hidden="true" />}
       {item.durationSeconds !== null && (
         <bdi className="lecture-duration">{durationLabel(item.durationSeconds)}</bdi>
       )}

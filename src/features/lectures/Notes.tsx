@@ -1,8 +1,11 @@
-import { useEffect, useState, type RefObject } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { normalize } from '@/shared/ui'
 import { deleteNote, saveNote, useLectureLibrary, type Note } from './library'
 import { durationLabel, type Lecture } from './model'
 import type { Controls } from './Player'
+
+// Notes live only in this page session, including on phones accessing a local HTTP server.
+let nextNoteId = 0
 
 export function exportNotes(notes: Note[], lookup: (id: string) => { title: string; url?: string }) {
   const content = notes
@@ -78,6 +81,15 @@ export default function Notes({ item, controls }: { item: Lecture; controls: Ref
   const [text, setText] = useState('')
   const [search, setSearch] = useState('')
   const [message, setMessage] = useState('')
+  const panel = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const element = panel.current
+    if (!element) return
+    element.focus({ preventScroll: true })
+    if (window.matchMedia('(max-width: 57.99rem)').matches) {
+      element.scrollIntoView({ block: 'nearest' })
+    }
+  }, [])
   const notes = library.notes.filter((note) => note.lecture === item.id)
   const visible = notes.filter((note) => normalize(note.text).includes(normalize(search)))
   function seek(seconds: number) {
@@ -85,7 +97,13 @@ export default function Notes({ item, controls }: { item: Lecture; controls: Ref
     else setMessage('افتح المشغّل أولًا للانتقال إلى التوقيت.')
   }
   return (
-    <aside className="card card--pad lecture-notes" aria-labelledby="lecture-note-title">
+    <aside
+      ref={panel}
+      id="lecture-notes"
+      tabIndex={-1}
+      className="card card--pad lecture-notes"
+      aria-labelledby="lecture-note-title"
+    >
       <h2 id="lecture-note-title">ملاحظاتي</h2>
       <form
         className="lecture-notes"
@@ -95,7 +113,7 @@ export default function Notes({ item, controls }: { item: Lecture; controls: Ref
           const seconds = controls.current?.currentTime() ?? null
           if (
             saveNote({
-              id: crypto.randomUUID(),
+              id: String(++nextNoteId),
               lecture: item.id,
               text: text.trim(),
               at: Date.now(),
@@ -103,6 +121,7 @@ export default function Notes({ item, controls }: { item: Lecture; controls: Ref
             })
           ) {
             setText('')
+            setSearch('')
             setMessage('تم حفظ الملاحظة لهذه الجلسة.')
           }
         }}

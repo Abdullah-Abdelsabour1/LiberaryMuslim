@@ -1,15 +1,13 @@
+@reference "../../tailwind.css";
+
 .duas-toolbar,
 .duas-list {
-  display: grid;
-  gap: var(--s-3);
+  @apply tw:grid tw:gap-(--s-3);
 }
 .duas-views,
 .dua-actions,
 .dua-dialog-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s-2);
+  @apply tw:flex tw:flex-wrap tw:items-center tw:gap-(--s-2);
 }
 .duas-toolbar {
   grid-template-columns: minmax(0, 1fr);
@@ -18,14 +16,13 @@
 .dua-reference {
   color: var(--text-muted);
   font-size: var(--fs-sm);
-  overflow-wrap: anywhere;
+  @apply tw:wrap-anywhere;
 }
 .duas-count {
   margin-block: var(--s-4) var(--s-2);
 }
 .dua-card {
-  display: grid;
-  gap: var(--s-3);
+  @apply tw:grid tw:gap-(--s-3);
   min-inline-size: 0;
   padding: clamp(0.9rem, 3vw, 1.5rem);
 }
@@ -33,12 +30,11 @@
   color: var(--ink);
   font-size: var(--fs-lg);
   line-height: 2.2;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  @apply tw:whitespace-pre-wrap tw:wrap-anywhere;
 }
 .dua-actions .btn {
   padding-inline: 0.75rem;
-  white-space: normal;
+  @apply tw:whitespace-normal;
 }
 .dua-actions .btn[aria-pressed='true'] {
   background: var(--emerald-50);
@@ -48,7 +44,7 @@
   inline-size: 64%;
 }
 .duas-more {
-  margin-block-start: var(--s-4);
+  @apply tw:mbs-(--s-4);
 }
 .dua-dialog {
   inline-size: min(calc(100% - 1.5rem), 40rem);
@@ -61,8 +57,7 @@
   background: rgb(0 24 17 / 0.56);
 }
 .dua-dialog-head {
-  justify-content: space-between;
-  margin-block-end: var(--s-3);
+  @apply tw:justify-between tw:mbe-(--s-3);
 }
 .dua-dialog .dua-text {
   font-size: var(--fs-xl);

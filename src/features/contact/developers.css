@@ -1,19 +1,20 @@
+@reference "../../tailwind.css";
+
 .developers-shell {
-  display: grid;
+  @apply tw:grid;
   gap: clamp(1rem, 2.6vw, 1.75rem);
   max-inline-size: calc(1040px + var(--gutter) * 2);
   padding-block: clamp(1rem, 4vw, 2.75rem) clamp(2.5rem, 6vw, 4.5rem);
 }
 
 .developers-grid {
-  display: grid;
+  @apply tw:grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 29rem), 1fr));
-  gap: var(--s-4);
+  @apply tw:gap-(--s-4);
 }
 
 .developer-profile {
-  display: grid;
-  align-items: center;
+  @apply tw:grid tw:items-center;
   gap: clamp(1rem, 4vw, 2.75rem);
   padding: clamp(1rem, 3.4vw, 2rem);
   min-inline-size: 0;
@@ -36,11 +37,10 @@
 }
 
 .developer-profile__portrait {
-  display: grid;
-  place-items: center;
+  @apply tw:relative tw:grid tw:place-items-center;
   inline-size: clamp(7rem, 24vw, 9rem);
   aspect-ratio: 1;
-  overflow: hidden;
+  @apply tw:overflow-hidden;
   border-radius: var(--r-lg);
   background: var(--emerald-50);
   color: var(--emerald-800);
@@ -54,16 +54,16 @@
 }
 
 .developer-profile__portrait img {
-  display: block;
+  @apply tw:absolute tw:inset-0 tw:block;
   inline-size: 100%;
   block-size: 100%;
-  object-fit: cover;
+  @apply tw:object-cover;
   object-position: center 40%;
 }
 
 .developer-profile__portrait-button {
   border: 0;
-  padding: 0;
+  @apply tw:p-0;
   background: transparent;
   cursor: zoom-in;
 }
@@ -73,8 +73,7 @@
   max-inline-size: calc(100% - 2rem);
   max-block-size: calc(100dvh - 2rem);
   margin: auto;
-  padding: 0;
-  overflow: hidden;
+  @apply tw:p-0 tw:overflow-hidden;
   border: 0;
   border-radius: var(--r-lg);
   background: transparent;
@@ -85,16 +84,16 @@
 }
 
 .developer-photo-dialog img {
-  display: block;
+  @apply tw:block;
   inline-size: auto;
   block-size: auto;
   max-inline-size: min(34rem, calc(100vw - 2rem));
   max-block-size: calc(100dvh - 2rem);
-  object-fit: contain;
+  @apply tw:object-contain;
 }
 
 .developer-profile__content {
-  display: grid;
+  @apply tw:grid;
   gap: 1rem;
   min-inline-size: 0;
 }
@@ -110,20 +109,19 @@
   }
 
   .developer-profile__content {
-    display: contents;
+    @apply tw:contents;
   }
 
   .developer-profile__description,
   .developer-profile__skills,
   .developer-profile__links {
-    grid-column: 1 / -1;
+    @apply tw:col-span-full;
   }
 }
 
 .developer-profile h2,
 .developers-contact h2 {
-  margin: 0;
-  overflow-wrap: anywhere;
+  @apply tw:m-0 tw:wrap-anywhere;
 }
 
 .developer-profile h2 {
@@ -132,8 +130,7 @@
 }
 
 .developer-profile__role {
-  display: flex;
-  align-items: center;
+  @apply tw:flex tw:items-center;
   gap: 0.5em;
   margin: 0.6rem 0 0;
   color: var(--text-muted);
@@ -147,16 +144,15 @@
 }
 
 .developer-profile__description {
-  margin: 0;
+  @apply tw:m-0;
   color: var(--ink-2);
 }
 
 .developer-profile__links,
 .developer-profile__skills {
-  display: flex;
-  flex-wrap: wrap;
+  @apply tw:flex tw:flex-wrap;
   gap: 0.5rem;
-  margin: 0;
+  @apply tw:m-0;
 }
 
 .developer-profile__skills li {
@@ -184,7 +180,7 @@
   }
 
   .developer-profile__links {
-    display: grid;
+    @apply tw:grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.75rem), 1fr));
   }
 
@@ -200,32 +196,28 @@
 @media (min-width: 65rem) {
   .developers-grid:has(> .developer-profile:only-child) .developer-profile__content {
     grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
+    @apply tw:items-center;
   }
 
   .developers-grid:has(> .developer-profile:only-child) .developer-profile__links {
-    display: grid;
+    @apply tw:grid;
     grid-column: 2;
     grid-row: 1;
   }
 
   .developers-grid:has(> .developer-profile:only-child) .developer-profile__links .btn {
     inline-size: 100%;
-    justify-content: flex-start;
+    @apply tw:justify-start;
   }
 }
 
 .developers-empty {
-  margin: 0;
-  padding: var(--s-5);
+  @apply tw:m-0 tw:p-(--s-5);
   color: var(--text-muted);
 }
 
 .developers-contact {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
+  @apply tw:flex tw:items-center tw:justify-between tw:flex-wrap;
   gap: 1rem 2rem;
   padding: clamp(1rem, 3vw, 1.75rem) clamp(1rem, 3.4vw, 2rem);
   border: 1px solid var(--emerald-100);

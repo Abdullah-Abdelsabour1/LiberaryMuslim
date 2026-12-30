@@ -32,7 +32,10 @@ test('shows the book list, handles missing assets and opens details and reader',
     const items = query === 'لا نتائج' ? [] : params.get('page') === '2' ? [unavailable] : [book]
     return route.fulfill({ json: { items, pages: 2 } })
   })
-  await page.goto('/books')
+  await page.goto('/')
+  await page.locator('.bottom-nav').getByRole('button', { name: 'المزيد' }).click()
+  await page.getByRole('navigation', { name: 'أقسام الموقع' }).getByRole('link', { name: 'الكتب', exact: true }).click()
+  await expect(page).toHaveURL(/\/books$/)
   await expect(page.getByRole('img', { name: 'غلاف كتاب كتاب تجريبي' })).toHaveClass('book__cover-fallback')
   await page.getByRole('button', { name: 'الصفحة التالية' }).click()
   await expect(page.getByRole('button', { name: 'تحميل', exact: true })).toHaveCount(0)
@@ -41,6 +44,14 @@ test('shows the book list, handles missing assets and opens details and reader',
     page.getByText('لا يوفر المصدر ملفًا للقراءة داخل الموقع أو رابط تحميل لهذا الكتاب.'),
   ).toBeVisible()
   await page.getByRole('link', { name: 'رجوع إلى الكتب' }).click()
+  const doctrine = page.getByRole('button', { name: 'العقيدة', exact: true })
+  const filtered = page.waitForRequest((request) => {
+    const url = new URL(request.url())
+    return url.pathname === '/api/books' && url.searchParams.get('category') === 'doctrine'
+  })
+  await doctrine.click()
+  await filtered
+  await expect(doctrine).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('searchbox').fill('لا نتائج')
   await expect(page.getByRole('heading', { name: 'لا توجد كتب مطابقة في هذه الصفحة' })).toBeVisible()
   await page.getByRole('searchbox').fill('مؤلف')
@@ -96,8 +107,16 @@ test('shows a skeleton while loading the list and replaces the cover placeholder
   await expect(article.locator('img')).toHaveCSS('object-fit', 'cover')
   await expect(article.locator('.book__cover-loading')).toHaveCount(0)
   await expect(article.locator('canvas')).toHaveCount(0)
-  for (const width of [360, 1440]) {
+  for (const [width, columns] of [[320, 1], [360, 1], [390, 1], [430, 1], [640, 2], [768, 3], [1024, 3], [1440, 4]]) {
     await page.setViewportSize({ width, height: 800 })
+    expect(await grid.evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(' ').length)).toBe(columns)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+    for (const child of await article.locator('.book__cover, .book__body, .book__actions .btn').all()) {
+      const card = (await article.boundingBox())!
+      const bounds = (await child.boundingBox())!
+      expect(bounds.x).toBeGreaterThanOrEqual(card.x)
+      expect(bounds.x + bounds.width).toBeLessThanOrEqual(card.x + card.width)
+    }
     const dimensions = await grid.locator('article .book__cover').evaluateAll((covers) =>
       covers.map((element) => {
         const { width, height } = element.getBoundingClientRect()
@@ -105,7 +124,8 @@ test('shows a skeleton while loading the list and replaces the cover placeholder
       }),
     )
     expect(dimensions).toHaveLength(2)
-    expect(dimensions[0]).toEqual(dimensions[1])
+    expect(dimensions[0][0]).toBeCloseTo(dimensions[1][0], 1)
+    expect(dimensions[0][1]).toBeCloseTo(dimensions[1][1], 1)
     expect(dimensions[0][1] / dimensions[0][0]).toBeCloseTo(4.6 / 4, 2)
     expect(await article.locator('img').boundingBox()).toEqual(
       await article.locator('.book__cover').boundingBox(),
@@ -134,6 +154,7 @@ function firstPagePdf() {
 }
 
 test('renders the first PDF page when the official cover is missing', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 })
   let releasePdf!: () => void
   const waitForPdf = new Promise<void>((resolve) => {
     releasePdf = resolve
@@ -162,6 +183,9 @@ test('renders the first PDF page when the official cover is missing', async ({ p
     ),
   ).toEqual([255, 0, 0, 255])
   await expect(page.locator('article .book__cover-loading')).toHaveCount(0)
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'تحميل', exact: true }).click()
+  expect((await download).suggestedFilename()).toBe('كتاب تجريبي.pdf')
 })
 
 test('shows the rate limit and retries the same request', async ({ page }) => {

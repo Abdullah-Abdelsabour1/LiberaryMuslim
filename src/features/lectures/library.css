@@ -1,7 +1,9 @@
+@reference "../../tailwind.css";
+
 .lecture-search-form {
-  display: grid;
+  @apply tw:grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--s-2);
+  @apply tw:gap-(--s-2);
 }
 .lecture-search-form .input {
   min-inline-size: 0;
@@ -10,45 +12,40 @@
 .lecture-library a,
 .lecture-library a:hover,
 .lecture-library a:active {
-  text-decoration: none;
+  @apply tw:no-underline;
 }
 .lecture-library :where(a, input, button, summary):focus-visible {
   outline: 2px solid var(--emerald-700);
   outline-offset: 3px;
 }
 .lecture-library :where(h1, h2, h3, p) {
-  margin: 0;
-  overflow-wrap: anywhere;
+  @apply tw:m-0 tw:wrap-anywhere;
 }
 .lecture-body,
 .lecture-shelf,
 .lecture-watch-main,
 .lecture-notes {
-  display: grid;
+  @apply tw:grid;
   min-inline-size: 0;
-  gap: var(--s-4);
+  @apply tw:gap-(--s-4);
 }
 .lecture-body {
   padding-block: clamp(1rem, 3vw, 2.5rem) 3rem;
   gap: clamp(1rem, 2.5vw, 1.75rem);
 }
 .lecture-header {
-  display: grid;
-  align-items: center;
-  gap: var(--s-3);
+  @apply tw:grid tw:items-center tw:gap-(--s-3);
 }
 .lecture-header h1 {
   line-height: 1.35;
   font-size: clamp(1.45rem, 3vw, 2.15rem);
 }
 .lecture-header nav {
-  display: flex;
-  flex-wrap: wrap;
+  @apply tw:flex tw:flex-wrap;
   gap: 0.25rem;
 }
 .lecture-header nav a {
-  display: inline-flex;
-  align-items: center;
+  @apply tw:inline-flex tw:items-center;
   gap: 0.45em;
   min-block-size: 2.75rem;
   padding: 0.35rem 0.65rem;
@@ -62,23 +59,18 @@
   background: var(--emerald-100);
 }
 .lecture-section-head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: var(--s-2);
+  @apply tw:flex tw:flex-wrap tw:justify-between tw:items-baseline tw:gap-(--s-2);
 }
 .lecture-shelf h2 {
   font-size: clamp(1.15rem, 2vw, 1.45rem);
 }
 .lecture-grid {
-  display: grid;
+  @apply tw:grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
   gap: clamp(0.75rem, 1.8vw, 1.25rem);
 }
 .lecture-tile {
-  position: relative;
-  display: grid;
+  @apply tw:relative tw:grid;
   align-content: start;
   min-inline-size: 0;
   border: 1px solid var(--line);
@@ -95,11 +87,7 @@
   }
 }
 .lecture-poster {
-  position: relative;
-  display: grid;
-  align-items: center;
-  justify-items: center;
-  overflow: hidden;
+  @apply tw:relative tw:grid tw:items-center tw:justify-items-center tw:overflow-hidden;
   aspect-ratio: 16 / 9;
   background-color: var(--emerald-100);
   color: var(--emerald-800);
@@ -112,14 +100,13 @@
   font-size: 1.65rem;
 }
 .lecture-poster img {
-  position: absolute;
-  inset: 0;
+  @apply tw:absolute tw:inset-0;
   inline-size: 100%;
   block-size: 100%;
-  object-fit: cover;
+  @apply tw:object-cover;
 }
 .lecture-duration {
-  position: absolute;
+  @apply tw:absolute;
   inset-inline-end: 0.5rem;
   inset-block-end: 0.5rem;
   border-radius: var(--r-sm);
@@ -130,7 +117,7 @@
   color: var(--sand-50);
 }
 .lecture-tile__body {
-  display: grid;
+  @apply tw:grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
   gap: 0.4rem;
@@ -144,12 +131,11 @@
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  overflow: hidden;
+  @apply tw:overflow-hidden;
   color: inherit;
 }
 .lecture-tile__link::after {
-  position: absolute;
-  inset: 0;
+  @apply tw:absolute tw:inset-0;
   content: '';
   border-radius: var(--r-md);
 }
@@ -164,7 +150,7 @@
 .lecture-save,
 .lecture-remove,
 .lecture-resume {
-  position: relative;
+  @apply tw:relative;
   z-index: 1;
 }
 .lecture-save[open] {
@@ -175,20 +161,18 @@
 }
 .lecture-save summary,
 .lecture-remove {
-  display: grid;
-  place-items: center;
-  box-sizing: border-box;
+  @apply tw:grid tw:place-items-center tw:box-border;
   inline-size: 2.75rem;
   block-size: 2.75rem;
   background: var(--surface);
   border: 1px solid var(--line);
   color: var(--emerald-800);
   border-radius: var(--r-md);
-  list-style: none;
+  @apply tw:list-none;
   cursor: pointer;
 }
 .lecture-save summary::-webkit-details-marker {
-  display: none;
+  @apply tw:hidden;
 }
 .lecture-save summary:hover,
 .lecture-save[open] summary,
@@ -196,11 +180,11 @@
   background: var(--emerald-100);
 }
 .lecture-save__choices {
-  position: absolute;
+  @apply tw:absolute;
   z-index: 3;
   inset-block-start: calc(100% + 0.35rem);
   inset-inline-end: 0;
-  display: grid;
+  @apply tw:grid;
   min-inline-size: 9rem;
   padding: 0.35rem;
   border: 1px solid var(--line);
@@ -215,10 +199,10 @@
   border-radius: var(--r-sm);
   background: none;
   font: inherit;
-  text-align: start;
+  @apply tw:text-start;
   color: var(--emerald-900);
   cursor: pointer;
-  white-space: nowrap;
+  @apply tw:whitespace-nowrap;
 }
 .lecture-save__choices button:hover,
 .lecture-save__choices button[aria-pressed='true'] {
@@ -229,7 +213,7 @@
   margin-inline-end: 0.35em;
 }
 .lecture-tile__progress {
-  display: grid;
+  @apply tw:grid;
   justify-items: start;
   gap: 0.4rem;
   padding: 0 0.75rem 0.75rem;
@@ -242,14 +226,11 @@
   justify-self: center;
 }
 .lecture-empty {
-  display: grid;
-  justify-items: center;
-  gap: var(--s-3);
-  padding: var(--s-5);
+  @apply tw:grid tw:justify-items-center tw:gap-(--s-3) tw:p-(--s-5);
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--r-md);
-  text-align: center;
+  @apply tw:text-center;
 }
 .lecture-empty > i {
   color: var(--emerald-800);
@@ -259,55 +240,61 @@
   color: var(--danger);
 }
 .lecture-watch-grid {
-  display: grid;
+  @apply tw:grid tw:grid-cols-1;
   align-items: start;
-  gap: var(--s-5);
+  @apply tw:gap-(--s-5);
 }
 .lecture-watch-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s-3);
+  @apply tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-(--s-3);
 }
-.lecture-play-cover,
-.lecture-player__video {
-  position: relative;
-  overflow: hidden;
+.lecture-watch-toolbar .lecture-save__choices {
+  inset-inline: 0 auto;
+}
+.lecture-player__stage {
+  @apply tw:relative tw:overflow-hidden;
   border-radius: var(--r-md);
-}
-.lecture-play-cover > button {
-  position: absolute;
-  inset-inline-start: 50%;
-  inset-block-start: 50%;
-  transform: translate(50%, -50%);
-  white-space: nowrap;
-}
-.lecture-play-cover > button:focus-visible {
-  outline-color: var(--gold-300);
-}
-.lecture-player__video {
-  min-block-size: 200px;
-  aspect-ratio: 16 / 9;
-  background: var(--emerald-950);
-}
-.lecture-player__video iframe {
-  position: absolute;
-  inset: 0;
+  background: #000;
   inline-size: 100%;
-  block-size: 100%;
+  min-inline-size: 0;
+  aspect-ratio: 16 / 9;
+}
+.lecture-player__stage iframe {
+  @apply tw:absolute tw:inset-0 tw:block;
+  width: 100%;
+  height: 100%;
   border: 0;
 }
+.lecture-player {
+  min-inline-size: 0;
+}
+.lecture-player__stage:not([hidden]) + .cluster {
+  margin-block-start: var(--s-3);
+}
 .lecture-description {
-  white-space: pre-wrap;
+  @apply tw:whitespace-pre-wrap;
 }
 .lecture-source {
   justify-self: start;
   font-weight: 650;
 }
+.lecture-watch-grid > .lecture-notes {
+  scroll-margin-block-start: calc(var(--header-h) + var(--s-3));
+  scroll-margin-block-end: calc(var(--bottom-nav-h) + var(--s-3) + env(safe-area-inset-bottom));
+}
+.lecture-notes,
+.lecture-note,
 .lecture-notes label {
-  display: grid;
-  gap: var(--s-1);
+  grid-template-columns: minmax(0, 1fr);
+}
+.lecture-notes :is(.btn, .input) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.lecture-notes .btn {
+  white-space: normal;
+}
+.lecture-notes label {
+  @apply tw:grid tw:gap-(--s-1);
   min-inline-size: 0;
 }
 .lecture-notes textarea {
@@ -316,14 +303,12 @@
   min-block-size: 5rem;
 }
 ul.lecture-notes {
-  list-style: none;
-  padding: 0;
+  @apply tw:list-none tw:p-0;
 }
 .lecture-note {
-  display: grid;
-  gap: var(--s-2);
+  @apply tw:grid tw:gap-(--s-2);
   justify-items: start;
-  padding-block: var(--s-3);
+  @apply tw:py-(--s-3);
   border-block-end: 1px solid var(--line);
 }
 .lecture-note label {
@@ -337,6 +322,11 @@ ul.lecture-notes {
 @media (min-width: 58rem) {
   .lecture-watch-grid:has(.lecture-notes) {
     grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+  .lecture-watch-grid > .lecture-notes {
+    grid-column: 2;
+    grid-row: 1 / 3;
   }
 }
 @media (prefers-reduced-motion: reduce) {

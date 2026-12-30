@@ -8,14 +8,11 @@ type YouTubePlayer = {
   getCurrentTime(): number
   getDuration(): number
   seekTo(seconds: number, allowSeekAhead: boolean): void
-  getIframe(): HTMLIFrameElement
 }
 type YouTubeApi = {
   Player: new (
-    mount: HTMLElement,
+    mount: HTMLIFrameElement,
     options: {
-      videoId: string
-      playerVars: Record<string, string | number>
       events: {
         onReady(event: { target: YouTubePlayer }): void
         onStateChange(event: { target: YouTubePlayer; data: number }): void
@@ -80,14 +77,19 @@ export default function Player({
   item,
   start,
   controls,
+  autoplay,
+  retry,
 }: {
   item: Lecture
   start: number
   controls: RefObject<Controls | null>
+  autoplay: boolean
+  retry: () => void
 }) {
   const container = useRef<HTMLDivElement>(null)
-  const [message, setMessage] = useState('جارٍ تهيئة المشغّل…')
+  const [message, setMessage] = useState('')
   const [failed, setFailed] = useState(false)
+  const { id, title, durationSeconds } = item
 
   useEffect(() => {
     let cancelled = false
@@ -104,9 +106,9 @@ export default function Player({
       if (!hasPlayed || !clock || (!force && Date.now() - wrote < 10000)) return
       const seconds = clock()
       const raw = runtimeDuration?.()
-      const duration = raw && Number.isFinite(raw) && raw > 0 ? raw : item.durationSeconds
+      const duration = raw && Number.isFinite(raw) && raw > 0 ? raw : durationSeconds
       if (!Number.isFinite(seconds)) return
-      saveProgress(item.id, seconds, duration, ended || (duration !== null && seconds / duration >= 0.95))
+      saveProgress(id, seconds, duration, ended || (duration !== null && seconds / duration >= 0.95))
       wrote = Date.now()
     }
 
@@ -136,29 +138,37 @@ export default function Player({
 
     const host = container.current
     if (host) {
-      readyTimer = window.setTimeout(() => fail('لم يستجب مشغّل YouTube. جرّب رابط المصدر.'), 15000)
+      // Expose the native play control immediately. The SDK attaches to the same frame
+      // for progress and notes, without replacing the target of the user's first tap.
+      const frame = document.createElement('iframe')
+      const params = new URLSearchParams({
+        enablejsapi: '1',
+        playsinline: '1',
+        origin: window.location.origin,
+        rel: '0',
+        autoplay: autoplay ? '1' : '0',
+      })
+      if (start) params.set('start', String(Math.floor(start)))
+      frame.id = 'lecture-video-' + id
+      frame.title = 'مشغّل YouTube — ' + title
+      frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'
+      frame.allowFullscreen = true
+      frame.referrerPolicy = 'strict-origin-when-cross-origin'
+      frame.src = 'https://www.youtube.com/embed/' + id + '?' + params
+      host.append(frame)
+      function showConnectionIssue() {
+        if (cancelled || playbackFailed) return
+        setMessage('تعذّر الاتصال بأدوات المشغّل. يمكنك إعادة المحاولة أو فتح المحاضرة عند المصدر.')
+      }
+      readyTimer = window.setTimeout(showConnectionIssue, 15000)
       void youtubeApi()
         .then((api) => {
           if (cancelled || playbackFailed) return
-          // The SDK owns this node and replaces it with its iframe. React owns the outer container.
-          const mount = document.createElement('div')
-          host.append(mount)
-          player = new api.Player(mount, {
-            videoId: item.id,
-            playerVars: {
-              autoplay: 0,
-              playsinline: 1,
-              origin: window.location.origin,
-              rel: 0,
-              ...(start ? { start: Math.floor(start) } : {}),
-            },
+          player = new api.Player(frame, {
             events: {
               onReady: ({ target }) => {
                 if (cancelled || playbackFailed) return
                 window.clearTimeout(readyTimer)
-                const iframe = target.getIframe()
-                iframe.title = `مشغّل YouTube — ${item.title}`
-                iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin')
                 clock = () => target.getCurrentTime()
                 runtimeDuration = () => target.getDuration()
                 controls.current = { currentTime: clock, seek: (seconds) => target.seekTo(seconds, true) }
@@ -177,7 +187,7 @@ export default function Player({
             },
           })
         })
-        .catch(() => fail('تعذّر الاتصال بمشغّل YouTube.'))
+        .catch(showConnectionIssue)
     }
 
     return () => {
@@ -191,12 +201,19 @@ export default function Player({
       host?.replaceChildren()
       controls.current = null
     }
-  }, [item, start, controls])
+  }, [id, title, durationSeconds, start, autoplay, controls])
 
   return (
     <div className="lecture-player">
-      <div ref={container} className="lecture-player__video" hidden={failed} />
-      {message && <p role={failed ? 'alert' : 'status'}>{message}</p>}
+      <div ref={container} className="lecture-player__stage" hidden={failed} />
+      {message && (
+        <div className="cluster">
+          <p role="alert">{message}</p>
+          <button type="button" className="btn btn--secondary" onClick={retry}>
+            إعادة محاولة التشغيل
+          </button>
+        </div>
+      )}
     </div>
   )
 }

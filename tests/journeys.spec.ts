@@ -65,6 +65,17 @@ test.beforeEach(async ({ page }) => {
     route.fulfill({ json: { items: [], nextPageToken: null } }),
   )
   await page.route('**/api/books?**', (route) => route.fulfill({ json: { items: [], pages: 0 } }))
+  await page.route('https://hadithshare.com/api/v1/**', (route) => {
+    const pathname = new URL(route.request().url()).pathname
+    return route.fulfill({
+      json: {
+        data: pathname.endsWith('/categories')
+          ? []
+          : { id: 1, arabic: { text: 'نص للاختبار' }, source: {}, url: 'https://hadithshare.com/' },
+      },
+      headers: { 'access-control-allow-origin': '*' },
+    })
+  })
   await page.route('https://ummahapi.com/api/duas', (route) =>
     route.fulfill({
       json: { success: true, data: { duas: [] } },
@@ -240,6 +251,28 @@ test('daily cache, progress and quiz', async ({ page }) => {
   await expect(page.locator('#dpPct')).toHaveText('٣١٪')
   await expect(page.locator('#dvText')).toHaveText(verse.data[0].text)
   await expect(page.locator('.dq-opt').first()).toBeDisabled()
+})
+test('keeps the drawer, daily progress and reader controls within narrow viewports', async ({ page }) => {
+  for (const width of [320, 360, 390, 430]) {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto('/')
+    await expect(page.locator('.dp__stats')).toBeVisible()
+    const drawer = page.locator('.drawer')
+    const bounds = await drawer.evaluate((element) => element.getBoundingClientRect().toJSON())
+    expect(bounds.left).toBeGreaterThanOrEqual(0)
+    expect(bounds.right).toBeLessThanOrEqual(width)
+    await page.locator('.bottom-nav').getByRole('button', { name: 'المزيد' }).click()
+    await expect(drawer).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+    await page.keyboard.press('Escape')
+    await page.goto('/quran/read?id=1')
+    const toolbar = page.getByRole('toolbar', { name: 'أدوات القراءة' })
+    await toolbar.getByRole('button', { name: 'تكبير الخط' }).click()
+    expect(await toolbar.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(
+      await toolbar.evaluate((element) => element.clientWidth),
+    )
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+  }
 })
 test('RTL tabs and counter', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 })

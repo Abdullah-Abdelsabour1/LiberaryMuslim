@@ -1,12 +1,14 @@
+@reference "../tailwind.css";
+
 .media-card-skeleton {
-  display: grid;
+  @apply tw:grid;
   align-content: start;
   min-inline-size: 0;
-  overflow: hidden;
+  @apply tw:overflow-hidden;
   border: 1px solid var(--line);
   border-radius: var(--r-md);
   background: var(--surface);
-  pointer-events: none;
+  @apply tw:pointer-events-none;
 }
 .media-card-skeleton__cover {
   aspect-ratio: var(--media-skeleton-ratio, 16 / 9);
@@ -14,14 +16,14 @@
   border-start-end-radius: var(--r-md);
 }
 .media-card-skeleton__body {
-  display: grid;
+  @apply tw:grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
   gap: 0.4rem;
   padding: 0.65rem 0.75rem;
 }
 .media-card-skeleton__copy {
-  display: grid;
+  @apply tw:grid;
   align-self: center;
   gap: 0.5rem;
 }

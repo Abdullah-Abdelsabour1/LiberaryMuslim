@@ -15,7 +15,7 @@ export const developers: readonly Developer[] = [
     name: 'عبدالله عبدالصبور علي',
     role: 'Full stack developer',
     roleLanguage: 'en',
-    photo: { src: '/images/developerName .PNG', width: 1080, height: 1080 },
+    photo: { src: '/images/developerName  .PNG', width: 1080, height: 1080 },
     links: [
       {
         label: 'فيسبوك',

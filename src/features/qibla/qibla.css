@@ -1,40 +1,36 @@
+@reference "../../tailwind.css";
+
 .qibla-body {
-  display: grid;
-  gap: var(--s-5);
+  @apply tw:grid tw:gap-(--s-5);
 }
 
 .qibla-grid,
 .qibla-side {
-  display: grid;
+  @apply tw:grid;
   align-items: start;
-  gap: var(--s-5);
+  @apply tw:gap-(--s-5);
   min-inline-size: 0;
 }
 
 .qibla-instrument {
-  display: grid;
-  justify-items: center;
-  gap: var(--s-3);
+  @apply tw:grid tw:justify-items-center tw:gap-(--s-3);
   padding: clamp(1rem, 3vw, 2rem);
   background: radial-gradient(ellipse at 50% 38%, var(--emerald-800), var(--emerald-950) 85%);
   color: var(--sand-50);
   border-radius: var(--r-xl);
   box-shadow: var(--shadow-md);
-  text-align: center;
+  @apply tw:text-center;
 }
 
 .qibla-instrument__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
+  @apply tw:flex tw:flex-wrap tw:items-center tw:justify-between;
   gap: var(--s-2) var(--s-4);
   inline-size: 100%;
 }
 
 .qibla-instrument h2,
 .qibla-panel h2 {
-  margin: 0;
+  @apply tw:m-0;
   font-size: var(--fs-lg);
 }
 
@@ -42,7 +38,7 @@
   color: inherit;
 }
 .qibla-instrument h2 i {
-  margin-inline-end: var(--s-1);
+  @apply tw:me-(--s-1);
   color: var(--gold-300);
 }
 
@@ -55,10 +51,10 @@
 }
 
 .qibla-dial {
-  display: block;
+  @apply tw:block;
   inline-size: min(100%, 25rem);
   margin-block: var(--s-3) 0;
-  overflow: visible;
+  @apply tw:overflow-visible;
 }
 
 .qibla-dial__rim {
@@ -80,7 +76,7 @@
 .qibla-dial__cardinal {
   fill: var(--sand-50);
   font-size: 14px;
-  font-weight: 600;
+  @apply tw:font-semibold;
 }
 .qibla-dial__needle {
   fill: var(--gold-300);
@@ -98,14 +94,9 @@
 }
 
 .qibla-instrument__result {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: baseline;
-  column-gap: var(--s-3);
-  margin: 0;
+  @apply tw:flex tw:flex-wrap tw:justify-center tw:items-baseline tw:gap-x-(--s-3) tw:m-0;
   font-size: var(--fs-md);
-  font-weight: 600;
+  @apply tw:font-semibold;
 }
 
 .qibla-instrument__result bdi {
@@ -117,20 +108,19 @@
 .qibla-instrument__caption {
   max-inline-size: 35ch;
   min-block-size: 3.5em;
-  margin: 0;
+  @apply tw:m-0;
   font-size: var(--fs-sm);
   color: var(--emerald-100);
 }
 
 .qibla-panel {
-  display: grid;
-  gap: var(--s-3);
+  @apply tw:grid tw:gap-(--s-3);
   min-inline-size: 0;
   padding: clamp(1rem, 3vw, 1.5rem);
 }
 
 .qibla-panel p {
-  margin: 0;
+  @apply tw:m-0;
 }
 .qibla-muted,
 .qibla-error {
@@ -146,17 +136,14 @@
   border-color: var(--danger);
 }
 .qibla-actions .btn {
-  white-space: normal;
+  @apply tw:whitespace-normal;
 }
 .qibla-fields {
-  display: grid;
-  gap: var(--s-3);
-  margin-block-end: var(--s-3);
+  @apply tw:grid tw:gap-(--s-3) tw:mbe-(--s-3);
 }
 .qibla-fields label,
 .qibla-controls label {
-  display: grid;
-  gap: var(--s-1);
+  @apply tw:grid tw:gap-(--s-1);
   min-inline-size: 0;
 }
 .qibla-fields .input,
@@ -165,14 +152,13 @@
 }
 
 .qibla-details {
-  display: grid;
+  @apply tw:grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
-  gap: var(--s-3);
-  margin: 0;
+  @apply tw:gap-(--s-3) tw:m-0;
 }
 
 .qibla-details div {
-  padding: var(--s-3);
+  @apply tw:p-(--s-3);
   border-radius: var(--r-md);
   background: var(--surface-2);
 }
@@ -181,26 +167,23 @@
   font-size: var(--fs-xs);
 }
 .qibla-details dd {
-  margin: 0;
-  font-weight: 600;
-  overflow-wrap: anywhere;
+  @apply tw:m-0 tw:font-semibold tw:wrap-anywhere;
 }
 .qibla-controls {
-  display: grid;
-  gap: var(--s-2);
+  @apply tw:grid tw:gap-(--s-2);
   align-content: start;
   justify-items: start;
 }
 .qibla-controls [hidden] {
-  display: none;
+  @apply tw:hidden;
 }
 .qibla-controls a {
-  text-decoration: underline;
+  @apply tw:underline;
 }
 
 @media (max-width: 55.999rem) {
   .qibla-side {
-    display: contents;
+    @apply tw:contents;
   }
   .qibla-instrument {
     grid-row: 2;
@@ -219,6 +202,6 @@
   }
   .qibla-help {
     grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
-    gap: var(--s-6);
+    @apply tw:gap-(--s-6);
   }
 }

@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs'
+import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vitest/config'
 import { loadEnv, type Connect } from 'vite'
 import { resolve } from 'node:path'
@@ -24,6 +25,7 @@ export default defineConfig(({ mode }) => {
     base: '/',
     appType: 'spa',
     plugins: [
+      tailwindcss(),
       {
         name: 'library-api',
         configureServer(server) {

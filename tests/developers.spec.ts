@@ -80,7 +80,7 @@ test('developer profile fits mobile, tablet and desktop and supports keyboard na
 })
 
 test('keeps the developer content available when the portrait cannot load', async ({ page }) => {
-  await page.route('**/images/developerName%20.PNG', (route) => route.abort())
+  await page.route('**/images/developerName%20%20.PNG', (route) => route.abort())
   await page.goto('/developer')
   const card = page.getByRole('article', { name: 'عبدالله عبدالصبور علي' })
   await expect(card.locator('.developer-profile__portrait .fa-user')).toBeVisible()

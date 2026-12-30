@@ -1,36 +1,36 @@
+@reference "../../tailwind.css";
+
 .hd .hd-body {
-  display: grid;
-  gap: var(--s-5);
+  @apply tw:grid tw:gap-(--s-5);
   padding-block-end: calc(var(--bottom-nav-h) + var(--s-6));
 }
 .hd .hd-nav {
   border-block-end: 1px solid var(--line);
-  padding-block-end: var(--s-3);
+  @apply tw:pbe-(--s-3);
 }
 .hd .hd-nav a {
   padding: var(--s-2) var(--s-3);
   min-height: 44px;
   color: var(--primary);
-  font-weight: 600;
+  @apply tw:font-semibold;
 }
 .hd .hd-hero {
   background: var(--emerald-900);
   color: white;
   border-radius: var(--r-lg);
   padding: clamp(1rem, 4vw, 2rem);
-  display: grid;
-  gap: var(--s-4);
+  @apply tw:grid tw:gap-(--s-4);
   border-block-start: 3px solid var(--gold-400);
 }
 .hd .hd-hero p {
   color: white;
-  margin: 0;
+  @apply tw:m-0;
   max-width: 65ch;
 }
 .hd .hd-hero form {
-  display: grid;
+  @apply tw:grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--s-2);
+  @apply tw:gap-(--s-2);
   max-width: 720px;
 }
 .hd .hd-hero .btn--secondary {
@@ -39,16 +39,14 @@
 }
 .hd .hd-section,
 .hd .hd-list {
-  display: grid;
-  gap: var(--s-4);
+  @apply tw:grid tw:gap-(--s-4);
   min-width: 0;
 }
 .hd .hd-card {
   border-inline-start: 3px solid var(--primary);
-  display: grid;
-  gap: var(--s-3);
+  @apply tw:grid tw:gap-(--s-3);
   min-width: 0;
-  overflow-wrap: anywhere;
+  @apply tw:wrap-anywhere;
 }
 .hd .hd-card h2 {
   font-size: var(--fs-md);
@@ -57,8 +55,7 @@
 .hd .hd-text {
   line-height: 2.15;
   max-inline-size: 75ch;
-  white-space: pre-wrap;
-  margin: 0;
+  @apply tw:whitespace-pre-wrap tw:m-0;
 }
 .hd .hd-muted {
   color: var(--text-muted);
@@ -76,23 +73,22 @@
 }
 .hd .hd-actions {
   border-block-start: 1px solid var(--line);
-  padding-block-start: var(--s-3);
+  @apply tw:pbs-(--s-3);
 }
 .hd .hd-actions [aria-pressed='true'] {
   border-color: var(--primary);
   color: var(--primary);
-  font-weight: 700;
+  @apply tw:font-bold;
 }
 .hd .hd-grid {
-  display: grid;
+  @apply tw:grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-  gap: var(--s-3);
+  @apply tw:gap-(--s-3);
 }
 .hd .hd-category {
-  display: grid;
-  gap: var(--s-2);
+  @apply tw:grid tw:gap-(--s-2);
   color: var(--text);
-  text-decoration: none;
+  @apply tw:no-underline;
   min-height: 110px;
 }
 .hd .hd-category i {
@@ -103,14 +99,12 @@
   color: var(--text-muted);
 }
 .hd .hd-filters {
-  display: flex;
-  flex-wrap: wrap;
+  @apply tw:flex tw:flex-wrap;
   align-items: end;
-  gap: var(--s-3);
+  @apply tw:gap-(--s-3);
 }
 .hd .hd-filters label {
-  display: grid;
-  gap: var(--s-1);
+  @apply tw:grid tw:gap-(--s-1);
   flex: 1 1 180px;
   min-width: 0;
 }
@@ -119,22 +113,17 @@
 }
 .hd .hd-loading {
   min-height: 120px;
-  display: grid;
-  gap: var(--s-3);
+  @apply tw:grid tw:gap-(--s-3);
 }
 .hd .hd-pagination {
-  justify-content: center;
+  @apply tw:justify-center;
 }
 .hd .hd-font {
-  display: flex;
-  align-items: center;
-  gap: var(--s-3);
-  flex-wrap: wrap;
+  @apply tw:flex tw:items-center tw:gap-(--s-3) tw:flex-wrap;
 }
 .hd .hd-explanation {
   border-block-start: 1px solid var(--line);
-  padding-block-start: var(--s-4);
-  white-space: pre-wrap;
+  @apply tw:pbs-(--s-4) tw:whitespace-pre-wrap;
 }
 .hd button,
 .hd .btn {
@@ -147,5 +136,5 @@
 .hd .hd-nav a[aria-current='page'] {
   background: var(--surface-2);
   border-radius: var(--r-md);
-  text-decoration: underline;
+  @apply tw:underline;
 }

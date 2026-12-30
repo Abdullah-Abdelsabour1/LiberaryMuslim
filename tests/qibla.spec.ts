@@ -27,7 +27,8 @@ test('production icons and client navigation to the Qibla page', async ({ page, 
   page.on('request', (entry) => {
     if (entry.resourceType() === 'document') documentLoads.push(entry.url())
   })
-  await page.getByRole('link', { name: 'اتجاه القبلة' }).click()
+  await page.getByRole('button', { name: 'المزيد', exact: true }).first().click()
+  await page.getByRole('dialog').getByRole('link', { name: 'اتجاه القبلة' }).click()
   await expect(page).toHaveURL(/\/qibla$/)
   await expect(page).toHaveTitle('اتجاه القبلة | مكتبة المسلم')
   expect(documentLoads).toEqual([])
